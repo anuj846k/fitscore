@@ -19,6 +19,20 @@ pnpm dev            # http://localhost:3000
 
 The camera needs HTTPS on phones. To try it on a phone during development, use an HTTPS tunnel (for example `cloudflared tunnel --url http://localhost:3000`) or a preview deployment.
 
+## Ustad Ji's voice
+
+Ustad Ji uses the Bulbul voice `ratan_hi_sports` by default.
+To give him a real person's voice, record that person (with their consent) for 10-15 seconds in a quiet room, in the coach style you want copied.
+Then create the voice once with Sarvam Instant Voice Cloning:
+
+```bash
+curl -s -X POST https://api.sarvam.ai/voices/create \
+  -H "api-subscription-key: $SARVAM_API_KEY" \
+  -F name=ustad-ji -F language=hi-IN -F "file=@reference.wav;type=audio/wav"
+```
+
+Put the returned `data.voice_id` in `.env` as `SARVAM_USTAD_VOICE_ID`, then restart the server.
+
 ## Checks
 
 ```bash

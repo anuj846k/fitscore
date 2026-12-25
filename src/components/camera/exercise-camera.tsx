@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { messages, toggle } from "@/components/camera/camera-copy";
 import { drawPoses } from "@/components/camera/draw-poses";
+import { CoachPicker } from "@/components/camera/coach-picker";
 import { useCoachVoice } from "@/components/camera/use-coach-voice";
 import { useVideoSource } from "@/components/camera/use-video-source";
 import { FormGuide } from "@/components/form-guide/form-guide";
@@ -235,12 +236,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         {actions}
 
         {phase === "running" && (
-          <div>
-            <button type="button" className={toggle(voice.on)} aria-pressed={voice.on} onClick={voice.toggle}>
-              Coach voice {voice.on ? "on" : "off"}
-            </button>
-            {voice.failed && <p className="mt-2 text-sm text-muted">The coach voice could not load. Counting still works.</p>}
-          </div>
+          <CoachPicker choice={voice.choice} failed={voice.failed} onChoose={voice.choose} />
         )}
 
         {id === "pushups" && (

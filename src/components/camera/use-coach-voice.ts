@@ -1,30 +1,35 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isCoachId, type CoachId } from "@/lib/coach/coaches";
 import { linesFor, type LineId } from "@/lib/coach/lines";
 import type { ExerciseId } from "@/lib/pose/exercises";
 
+export type CoachChoice = CoachId | "off";
+
 const KEY = "fitscore:coach-voice";
 
-function readOn(): boolean {
+function readChoice(): CoachChoice {
   try {
-    return window.localStorage.getItem(KEY) !== "off";
+    const saved = window.localStorage.getItem(KEY) ?? "";
+    return saved === "off" || isCoachId(saved) ? saved : "calm";
   } catch {
-    return true;
+    return "calm";
   }
 }
 
 /**
- * Plays the coach: a soft tick for every rep, and short Sarvam voice lines. The lines are loaded
- * when the camera starts, so each one plays at once. A line that is not loaded yet is skipped.
+ * Plays the coach: a soft tick for every rep, and short Sarvam voice lines in the chosen coach's
+ * voice. The lines are loaded when the camera starts, so each one plays at once. A line that is
+ * not loaded yet is skipped.
  */
 export function useCoachVoice(id: ExerciseId) {
   const audioRef = useRef<AudioContext | null>(null);
-  const clipsRef = useRef(new Map<LineId, AudioBuffer>());
+  const clipsRef = useRef(new Map<string, AudioBuffer>());
   const playingRef = useRef<AudioBufferSourceNode | null>(null);
   const loadRef = useRef<AbortController | null>(null);
-  const onRef = useRef(true);
-  const [on, setOn] = useState(true);
+  const choiceRef = useRef<CoachChoice>("calm");
+  const [choice, setChoice] = useState<CoachChoice>("calm");
   const [failed, setFailed] = useState(false);
 
   const hush = useCallback(() => {
@@ -33,16 +38,17 @@ export function useCoachVoice(id: ExerciseId) {
   }, []);
 
   const load = useCallback(
-    async (audio: AudioContext) => {
+    async (audio: AudioContext, coach: CoachId) => {
       loadRef.current?.abort();
       const { signal } = (loadRef.current = new AbortController());
       setFailed(false);
       for (const line of linesFor(id)) {
-        if (clipsRef.current.has(line)) continue;
+        const key = `${coach}/${line}`;
+        if (clipsRef.current.has(key)) continue;
         try {
-          const res = await fetch(`/api/voice/${line}`, { signal });
+          const res = await fetch(`/api/voice/${key}`, { signal });
           if (!res.ok) throw new Error(`Voice ${res.status}`);
-          clipsRef.current.set(line, await audio.decodeAudioData(await res.arrayBuffer()));
+          clipsRef.current.set(key, await audio.decodeAudioData(await res.arrayBuffer()));
         } catch {
           // If one line fails the rest will too, so stop here instead of asking 20 more times.
           if (!signal.aborted) setFailed(true);
@@ -53,20 +59,41 @@ export function useCoachVoice(id: ExerciseId) {
     [id],
   );
 
+  const apply = useCallback(
+    (next: CoachChoice) => {
+      choiceRef.current = next;
+      setChoice(next);
+      hush();
+      if (next !== "off" && audioRef.current) void load(audioRef.current, next);
+    },
+    [hush, load],
+  );
+
   /** Call this inside a tap: phones only allow sound that starts from one. */
   const start = useCallback(() => {
-    onRef.current = readOn();
-    setOn(onRef.current);
     const audio = (audioRef.current ??= new AudioContext());
     void audio.resume();
-    if (onRef.current) void load(audio);
-  }, [load]);
+    apply(readChoice());
+  }, [apply]);
+
+  const choose = useCallback(
+    (next: CoachChoice) => {
+      try {
+        window.localStorage.setItem(KEY, next);
+      } catch {
+        // Storage is blocked: the choice lasts for this page only.
+      }
+      apply(next);
+    },
+    [apply],
+  );
 
   const say = useCallback(
     (line: LineId) => {
       const audio = audioRef.current;
-      const clip = clipsRef.current.get(line);
-      if (!onRef.current || !audio || !clip) return;
+      const coach = choiceRef.current;
+      const clip = clipsRef.current.get(`${coach}/${line}`);
+      if (coach === "off" || !audio || !clip) return;
       hush();
       const source = new AudioBufferSourceNode(audio, { buffer: clip });
       source.onended = () => {
@@ -81,7 +108,7 @@ export function useCoachVoice(id: ExerciseId) {
 
   const tick = useCallback(() => {
     const audio = audioRef.current;
-    if (!onRef.current || !audio) return;
+    if (choiceRef.current === "off" || !audio) return;
     const now = audio.currentTime;
     const gain = new GainNode(audio);
     gain.gain.setValueAtTime(0.12, now);
@@ -94,18 +121,6 @@ export function useCoachVoice(id: ExerciseId) {
 
   const isSpeaking = useCallback(() => playingRef.current !== null, []);
 
-  const toggle = useCallback(() => {
-    onRef.current = !onRef.current;
-    setOn(onRef.current);
-    try {
-      window.localStorage.setItem(KEY, onRef.current ? "on" : "off");
-    } catch {
-      // Storage is blocked: the choice lasts for this page only.
-    }
-    if (!onRef.current) hush();
-    else if (audioRef.current) void load(audioRef.current);
-  }, [hush, load]);
-
   useEffect(
     () => () => {
       loadRef.current?.abort();
@@ -115,5 +130,5 @@ export function useCoachVoice(id: ExerciseId) {
     [],
   );
 
-  return { on, failed, start, say, tick, isSpeaking, toggle };
+  return { choice, failed, start, choose, say, tick, isSpeaking };
 }

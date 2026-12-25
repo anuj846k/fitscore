@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { EXERCISE_IDS } from "../pose/exercises/index.ts";
 import type { ExerciseEvent } from "../pose/exercises/types.ts";
 import { CORRECTION_HOLD_MS, CUE_GAP_MS, SAME_CUE_GAP_MS, SETTLE_MS, startCoach, stepCoach, type CoachInput } from "./coach.ts";
-import { lineText, linesFor, type LineId } from "./lines.ts";
+import { coachLine, COACH_IDS } from "./coaches.ts";
+import { linesFor, type LineId } from "./lines.ts";
 
 const none: ExerciseEvent = { type: "none" };
 const low: ExerciseEvent = { type: "no-rep", reason: "Go lower.", cue: "go-lower" };
@@ -69,8 +70,12 @@ test("the coach does not talk over itself, except when time is up", () => {
   assert.deepEqual(play([[0, { event: { type: "done" }, speaking: true }]]).said, ["time-up"]);
 });
 
-test("every line an exercise can use has text, and nothing else does", () => {
-  for (const id of EXERCISE_IDS) for (const line of linesFor(id)) assert.ok(lineText(line), line);
-  assert.equal(lineText("hold-90"), "1 minute 30.");
-  for (const bad of ["count-7", "count-105", "hello", "constructor"]) assert.equal(lineText(bad), undefined);
+test("every line an exercise can use has text for every coach, and nothing else does", () => {
+  for (const coach of COACH_IDS) for (const id of EXERCISE_IDS) for (const line of linesFor(id)) assert.ok(coachLine(coach, line), `${coach} ${line}`);
+  assert.equal(coachLine("calm", "hold-90")?.text, "1 minute 30.");
+  assert.equal(coachLine("ustad", "count-5")?.text, "पाँच! शाबाश!");
+  assert.equal(coachLine("ustad", "count-100")?.text, "सौ! बहुत बढ़िया, पुत्तर!");
+  assert.equal(coachLine("ustad", "hold-60")?.language, "hi-IN");
+  for (const bad of ["count-7", "count-105", "hold-45", "hello", "constructor", "__proto__"]) assert.equal(coachLine("ustad", bad), undefined);
+  for (const bad of ["toString", "milkha", ""]) assert.equal(coachLine(bad, "count-5"), undefined);
 });

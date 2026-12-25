@@ -13,7 +13,7 @@ const voice = process.env.VOICE ?? VOICE;
 const OUT = "public/audio/guides";
 
 async function speak(text, file, tries = 0) {
-  const result = await speech(text, "wav", voice);
+  const result = await speech(text, "wav", { voice });
   if (!result.ok && result.status === 429 && tries < 5) {
     const wait = 10 * (tries + 1);
     console.log(`rate limited, waiting ${wait} s`);
