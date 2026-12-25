@@ -1,11 +1,10 @@
-import { chairStands } from "./chair-stands.ts";
 import { plank } from "./plank.ts";
 import { pullups } from "./pullups.ts";
 import { pushups } from "./pushups.ts";
 import { squats } from "./squats.ts";
 import type { Counter } from "./types.ts";
 
-export type ExerciseId = "pushups" | "chair-stands" | "squats" | "plank" | "pullups";
+export type ExerciseId = "pushups" | "squats" | "plank" | "pullups";
 
 export type ExerciseInfo = {
   id: ExerciseId;
@@ -39,21 +38,6 @@ export const EXERCISES: Record<ExerciseId, ExerciseInfo> = {
       "Push up until your arms are straight.",
     ],
     counter: erase(pushups),
-  },
-  "chair-stands": {
-    id: "chair-stands",
-    name: "Chair stands",
-    unit: "reps",
-    summary: "As many as you can in 30 seconds. Leg strength.",
-    setup: "Put the phone side-on, about 2 metres away, so it sees you and the chair.",
-    turn: "Turn side-on so the camera can see your hip, knee and ankle.",
-    cues: [
-      "Sit in the middle of the chair, arms crossed on your chest.",
-      "Stand up all the way: hips and knees straight.",
-      "Sit back down fully, then stand again.",
-      "The 30 seconds start when you first stand up.",
-    ],
-    counter: erase(chairStands),
   },
   squats: {
     id: "squats",

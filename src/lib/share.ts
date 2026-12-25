@@ -7,6 +7,7 @@ import { RATINGS, type Rating } from "./score/rate.ts";
  */
 export type Shared = { score: number; rating: Rating; type: string; plan: PlanId };
 
+/** The order is part of the share code. "The Spring" is no longer given, but old links still use it. */
 export const TYPES = ["The Pusher", "The Spring", "The Piston", "The Climber", "The Engine", "The Rock", "The All-rounder"] as const;
 
 const toBase64Url = (s: string) => btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

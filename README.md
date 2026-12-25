@@ -2,7 +2,7 @@
 
 A fitness score out of 100. The phone camera counts the reps, each result is rated against people of the same age and sex, and the average is the FitScore.
 
-- **Home round:** push-ups, chair stands and a plank. About 6 minutes, no equipment.
+- **Home round:** push-ups, squats and a plank. About 6 minutes, only a phone needed, so it also works in a park.
 - **Gym round:** push-ups, squats, pull-ups and a 1.5-mile run or 500 m row, and a plank.
 
 Everything runs in the browser. The video never leaves the device, and results are saved in `localStorage` only.
@@ -45,7 +45,6 @@ pnpm build
 ## Rating charts
 
 - Push-ups: Canadian Society for Exercise Physiology (men from the toes, women from the knees).
-- Chair stands, 60 and over: Senior Fitness Test normal ranges (Rikli and Jones).
-- Chair stands under 60, squats, pull-ups, plank, run and row: FitScore starting levels. Update them in `src/lib/score/levels.ts` as real results come in.
+- Squats, pull-ups, plank, run and row: FitScore starting levels. Update them in `src/lib/score/levels.ts` as real results come in.
 
 FitScore tracks fitness progress. It is not a medical check.

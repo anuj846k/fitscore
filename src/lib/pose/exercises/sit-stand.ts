@@ -6,7 +6,7 @@ export const STAND_KNEE = 160;
 export const STAND_HIP = 155;
 
 type Options = {
-  /** Knee angle at the bottom: seated on the chair, or the bottom of a squat. */
+  /** Knee angle at the bottom of a squat. */
   lowKnee: number;
   /** How long the count runs. */
   durationMs: number;
@@ -14,8 +14,6 @@ type Options = {
    *  bends the knees too, so waiting for a real bottom keeps the clock fair.
    *  "move": it starts at the first movement either way. */
   startOn: "rise" | "move";
-  /** When time ends, a rise that is at least this far up still counts (chair stand rule), or null. */
-  halfUpKnee: number | null;
   /** Said when someone goes down part of the way and stands again, or null to stay quiet. */
   halfDown: string | null;
   /** Said when someone rises part of the way and goes back down. */
@@ -30,23 +28,19 @@ export type SitStandState = {
   done: boolean;
   /** Lowest knee angle while going down, to spot a half squat. */
   lowest: number;
-  lastKnee: number;
 };
 
 const JOINTS = ["Shoulder", "Hip", "Knee", "Ankle"] as const;
 
 /**
- * Counts timed stand-ups: chair stands (start seated) and squats (start standing).
+ * Counts timed squats (start standing).
  * A rep counts on reaching a full stand after being at the bottom.
  */
 export function sitStandCounter(o: Options): Counter<SitStandState> {
-  const finish = (state: SitStandState): Step<SitStandState> => {
-    const halfUp = o.halfUpKnee !== null && state.phase === "rising" && state.lastKnee >= o.halfUpKnee ? 1 : 0;
-    return { state: { ...state, count: state.count + halfUp, done: true }, event: { type: "done" }, reading: null };
-  };
+  const finish = (state: SitStandState): Step<SitStandState> => ({ state: { ...state, done: true }, event: { type: "done" }, reading: null });
 
   return {
-    start: { count: 0, phase: "unknown", startMs: null, done: false, lowest: 180, lastKnee: 0 },
+    start: { count: 0, phase: "unknown", startMs: null, done: false, lowest: 180 },
 
     step(state, pose, nowMs) {
       if (state.done) return { state, event: none, reading: null };
@@ -60,7 +54,7 @@ export function sitStandCounter(o: Options): Counter<SitStandState> {
       const standing = knee >= STAND_KNEE && angleAt(side.Shoulder, side.Hip, side.Knee) >= STAND_HIP;
       const low = knee <= o.lowKnee;
       const reading = `Knee ${Math.round(knee / 5) * 5}°`;
-      const s: SitStandState = { ...state, lastKnee: knee };
+      const s: SitStandState = { ...state };
       const begin = state.startMs ?? nowMs;
 
       switch (s.phase) {

@@ -35,12 +35,6 @@ test("times: faster is better", () => {
   assert.ok(rate(700, run).points > rate(800, run).points);
 });
 
-test("chair stands use the senior chart from 60 and our levels below", () => {
-  assert.match(levelsFor("chair-stands", "woman", 72).source, /Senior Fitness Test/);
-  assert.deepEqual(levelsFor("chair-stands", "woman", 72).limits, [18, 15, 13, 10]);
-  assert.match(levelsFor("chair-stands", "man", 35).source, /FitScore levels/);
-});
-
 test("women's push-ups use the knee chart", () => {
   assert.deepEqual(levelsFor("pushups", "woman", 25).limits, [30, 21, 15, 10]);
 });
@@ -49,12 +43,12 @@ test("the FitScore is the average of the scored steps and waits for all of them"
   const profile = { age: 34, sex: "man" as const };
   const home = PLANS.home;
   assert.equal(fitScore(home, { pushups: { metric: "pushups", value: 18, method: "camera" } }, profile).score, null);
-  assert.deepEqual(home.scored, ["pushups", "chair-stands", "plank"]);
+  assert.deepEqual(home.scored, ["pushups", "squats", "plank"]);
   const done = fitScore(
     home,
     {
       pushups: { metric: "pushups", value: 18, method: "camera" },
-      "chair-stands": { metric: "chair-stands", value: 18, method: "camera" },
+      squats: { metric: "squats", value: 18, method: "camera" },
       plank: { metric: "plank", value: 60, method: "camera" },
     },
     profile,
@@ -68,7 +62,7 @@ test("the card type is named after the exercise with the most points", async () 
   const profile = { age: 34, sex: "man" as const };
   const { parts } = fitScore(
     PLANS.home,
-    { pushups: { metric: "pushups", value: 35, method: "camera" }, "chair-stands": { metric: "chair-stands", value: 10, method: "camera" } },
+    { pushups: { metric: "pushups", value: 35, method: "camera" }, squats: { metric: "squats", value: 10, method: "camera" } },
     profile,
   );
   assert.deepEqual(strongest(parts), { step: "pushups", title: "The Pusher" });

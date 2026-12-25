@@ -3,7 +3,7 @@ import { container } from "@/components/ui";
 const steps = [
   {
     title: "Pick home or gym",
-    text: "Home: push-ups, chair stands and a plank, about 6 minutes. Gym: push-ups, squats, pull-ups, a run or a row, and a plank.",
+    text: "Home: push-ups, squats and a plank, about 6 minutes. Gym: push-ups, squats, pull-ups, a run or a row, and a plank.",
   },
   {
     title: "Your phone counts the reps",

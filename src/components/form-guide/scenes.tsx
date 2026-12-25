@@ -56,41 +56,6 @@ function pushupScene(style: "toes" | "knees"): Scene {
 
 // Standing figures use shorter limbs (torso 40, thigh 27, shin 27, arm 18 + 18), about 5 heads tall,
 // so they do not look stretched next to the head.
-const CHAIR = {
-  sit: { head: [177, 65], shoulder: [171, 81], elbow: [187, 91], wrist: [174, 86], hip: [166, 121], knee: [193, 121], ankle: [193, 148] } as Pose,
-  stand: { head: [196, 37], shoulder: [192, 54], elbow: [208, 64], wrist: [195, 59], hip: [192, 94], knee: [193, 121], ankle: [193, 148] } as Pose,
-};
-
-const chairStands: Scene = {
-  viewBox: "110 18 192 142",
-  beats: [0.2, 0.45, 0.62],
-  label: "a correct chair stand",
-  render(depth) {
-    const pose = mix(CHAIR.sit, CHAIR.stand, depth);
-    return (
-      <>
-        <Floor from={110} to={302} />
-        {/* The chair */}
-        <g stroke={INK} strokeWidth="2.4" strokeLinecap="round" fill="none">
-          <path d="M138,125 L180,125" strokeWidth="3.2" />
-          <path d="M142,125 L138,80" />
-          <path d={`M144,125 L144,${FLOOR} M174,125 L174,${FLOOR}`} />
-        </g>
-        <Figure pose={pose} strain={depth > 0.3 && depth < 0.9} />
-        <Note x={207} y={42} color={RED} opacity={fadeIn(depth, 0.8)}>
-          all the way up
-        </Note>
-        <Note x={208} y={112} color={RED} opacity={1 - fadeIn(depth, 0, 0.2)}>
-          sit down fully
-        </Note>
-        <Note x={118} y={40} size={20}>
-          30 s
-        </Note>
-      </>
-    );
-  },
-};
-
 const SQUAT = {
   stand: { head: [196, 37], shoulder: [192, 54], elbow: [210, 56], wrist: [228, 58], hip: [192, 94], knee: [193, 121], ankle: [193, 148] } as Pose,
   bottom: { head: [206, 70], shoulder: [198, 86], elbow: [216, 88], wrist: [234, 90], hip: [180, 121], knee: [206, 123], ankle: [193, 148] } as Pose,
@@ -184,7 +149,6 @@ const pullups: Scene = {
 export const SCENES = {
   "pushups-toes": pushupScene("toes"),
   "pushups-knees": pushupScene("knees"),
-  "chair-stands": chairStands,
   squats,
   plank,
   pullups,
@@ -195,7 +159,6 @@ export type SceneId = keyof typeof SCENES;
 /** One typical position for each exercise, for the share card when there is no photo. */
 export const CARD_POSES: Record<string, Pose> = {
   pushups: PUSHUP.toes.down,
-  "chair-stands": CHAIR.stand,
   squats: SQUAT.bottom,
   pullups: PULLUP.top,
   plank: PLANK.good,

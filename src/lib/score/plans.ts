@@ -2,7 +2,7 @@ import { levelsFor, type Metric, type Sex } from "./levels.ts";
 import { rate, type Rated } from "./rate.ts";
 
 export type PlanId = "home" | "gym";
-export type StepId = "pushups" | "chair-stands" | "squats" | "pullups" | "cardio" | "plank";
+export type StepId = "pushups" | "squats" | "pullups" | "cardio" | "plank";
 
 export type Plan = {
   id: PlanId;
@@ -19,9 +19,9 @@ export const PLANS: Record<PlanId, Plan> = {
     id: "home",
     name: "Home",
     minutes: "About 6 minutes",
-    needs: "A chair and some floor space.",
-    steps: ["pushups", "chair-stands", "plank"],
-    scored: ["pushups", "chair-stands", "plank"],
+    needs: "Only your phone and some floor space.",
+    steps: ["pushups", "squats", "plank"],
+    scored: ["pushups", "squats", "plank"],
   },
   gym: {
     id: "gym",
@@ -72,7 +72,6 @@ export type Strongest = { step: StepId; title: string };
 
 const TYPES: Partial<Record<StepId, string>> = {
   pushups: "The Pusher",
-  "chair-stands": "The Spring",
   squats: "The Piston",
   pullups: "The Climber",
   plank: "The Rock",

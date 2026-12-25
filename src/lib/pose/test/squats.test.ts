@@ -31,3 +31,14 @@ test("squats: walking into the picture does not start the clock", () => {
   const { state } = run(squats, [stand, walking, stand, walking], { times: [0, 1000, 2000, 3000] });
   assert.equal(state.startMs, null);
 });
+
+test("squats: standing up with bent hips does not count", () => {
+  const bentOver = pose({ Shoulder: [0.75, 0.45], Hip: [0.55, 0.45], Knee: [0.55, 0.65], Ankle: [0.55, 0.85] });
+  assert.equal(run(squats, [stand, bottom, bentOver, bottom]).state.count, 0);
+});
+
+test("squats: shows the time left", () => {
+  const { state } = run(squats, [stand, bottom, stand], { times: [0, 500, 1000] });
+  assert.equal(squats.detail(state, 11_000), "0:50 left");
+  assert.match(squats.detail(squats.start, 0) ?? "", /60 seconds start when you first stand up/);
+});

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Arrow, Check, container, pillPrimary } from "@/components/ui";
 
 const included = [
-  "Home: push-ups, chair stands and a plank",
+  "Home: push-ups, squats and a plank",
   "Gym: push-ups, squats, pull-ups, cardio and a plank",
   "Your FitScore out of 100",
   "A rating for your age and sex",
