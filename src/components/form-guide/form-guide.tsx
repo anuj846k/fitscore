@@ -35,7 +35,7 @@ function useDepth(beats: [number, number, number], still: number): number {
 export function FormGuide({ scene, cues }: { scene: SceneId; cues: string[] }) {
   const { viewBox, beats, label, render, still = 1 } = SCENES[scene];
   const depth = useDepth(beats, still);
-  const voice = useReadAloud(cues);
+  const voice = useReadAloud(scene, cues.length);
 
   return (
     <figure className="overflow-hidden rounded-[20px] border border-line bg-card">
@@ -54,18 +54,21 @@ export function FormGuide({ scene, cues }: { scene: SceneId; cues: string[] }) {
       <figcaption className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="font-semibold">How to do it</p>
-          {voice.supported && (
-            <button
-              type="button"
-              onClick={voice.speaking ? voice.stop : voice.play}
-              aria-pressed={voice.speaking}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-raised px-4 text-sm font-semibold transition-colors hover:bg-line"
-            >
-              <SpeakerIcon on={voice.speaking} />
-              {voice.speaking ? "Stop" : "Read it to me"}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={voice.speaking ? voice.stop : voice.play}
+            aria-pressed={voice.speaking}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-raised px-4 text-sm font-semibold transition-colors hover:bg-line"
+          >
+            <SpeakerIcon on={voice.speaking} />
+            {voice.speaking ? "Stop" : "Read it to me"}
+          </button>
         </div>
+        {voice.failed && (
+          <p role="alert" className="mt-2 text-sm text-fair">
+            Couldn’t play the recording. Tap “Read it to me” to retry.
+          </p>
+        )}
         <ol className="mt-2 space-y-1 text-muted">
           {cues.map((cue, i) => (
             <li key={cue} aria-current={voice.current === i ? "step" : undefined} className={`transition-colors duration-200 ${voice.current === i ? "text-text" : ""}`}>

@@ -1,0 +1,36 @@
+{
+  "model": "bulbul:v4-flash",
+  "voice": "sunny_en_social",
+  "lines": {
+    "pushups": [
+      "Hands under your shoulders.",
+      "Go down until your elbows bend to about 90°.",
+      "Keep a straight line from shoulders to knees.",
+      "Push up until your arms are straight."
+    ],
+    "chair-stands": [
+      "Sit in the middle of the chair, arms crossed on your chest.",
+      "Stand up all the way: hips and knees straight.",
+      "Sit back down fully, then stand again.",
+      "The 30 seconds start when you first stand up."
+    ],
+    "squats": [
+      "Feet shoulder-width apart, arms out in front.",
+      "Sit back and down until your thighs are level with the floor.",
+      "Stand up all the way: hips and knees straight.",
+      "The 60 seconds start when you come up from your first squat."
+    ],
+    "plank": [
+      "Forearms on the floor, elbows under your shoulders.",
+      "Keep a straight line from shoulders to ankles.",
+      "Do not let your hips drop or rise.",
+      "The timer stops if your form breaks for more than a second."
+    ],
+    "pullups": [
+      "Start from a dead hang with straight arms.",
+      "Pull until your chin is over the bar.",
+      "Lower all the way until your arms are straight.",
+      "Swinging and half reps do not count."
+    ]
+  }
+}
