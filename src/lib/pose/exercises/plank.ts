@@ -1,3 +1,4 @@
+import type { CueId } from "../../coach/lines.ts";
 import { belowLine, bestSide, distance, tiltFromFloor } from "../geometry.ts";
 import { formatSeconds, none, notVisible, type Counter, type ExerciseEvent } from "./types.ts";
 
@@ -30,14 +31,14 @@ function heldMs(state: PlankState, nowMs: number) {
 }
 
 /** Marks the form as broken; ends the hold when it stays broken past the grace time. */
-function breakForm(state: PlankState, nowMs: number, reason: string): { state: PlankState; event: ExerciseEvent } {
-  if (!state.holding) return { state, event: { type: "warn", reason } };
+function breakForm(state: PlankState, nowMs: number, reason: string, cue: CueId | null = null): { state: PlankState; event: ExerciseEvent } {
+  if (!state.holding) return { state, event: { type: "warn", reason, cue } };
   const badSinceMs = state.badSinceMs ?? nowMs;
-  if (nowMs - badSinceMs <= GRACE_MS) return { state: { ...state, badSinceMs }, event: { type: "warn", reason } };
+  if (nowMs - badSinceMs <= GRACE_MS) return { state: { ...state, badSinceMs }, event: { type: "warn", reason, cue } };
   const bestMs = Math.max(state.bestMs, badSinceMs - state.startMs);
   return {
     state: { ...state, holding: false, badSinceMs: null, bestMs },
-    event: { type: "warn", reason: `Hold ended at ${formatSeconds(badSinceMs - state.startMs)}. ${reason}` },
+    event: { type: "no-rep", cue: "hold-ended", reason: `Hold ended at ${formatSeconds(badSinceMs - state.startMs)}. ${reason}` },
   };
 }
 
@@ -48,7 +49,7 @@ export const plank: Counter<PlankState> = {
     const side = bestSide(pose, JOINTS);
     if (!side) {
       const broken = breakForm(state, nowMs, "Stay side-on so the camera can see you.");
-      return { state: broken.state, event: notVisible, reading: null };
+      return { state: broken.state, event: notVisible };
     }
 
     const length = distance(side.Shoulder, side.Ankle) || 1;
@@ -56,17 +57,16 @@ export const plank: Counter<PlankState> = {
     const lift = (side.Elbow.y - side.Shoulder.y) / length;
     // Positive when the hips are below the shoulder-ankle line.
     const hips = belowLine(side.Shoulder, side.Ankle, side.Hip) / length;
-    const reading = `Hips ${hips > MAX_SAG ? "too low" : hips < -MAX_PIKE ? "too high" : "in line"}`;
 
     if (tilt > MAX_TILT || lift < MIN_LIFT) {
-      return { ...breakForm(state, nowMs, "Get into the plank: up on your forearms and toes, body flat."), reading };
+      return breakForm(state, nowMs, "Get into the plank: up on your forearms and toes, body flat.");
     }
-    if (hips > MAX_SAG) return { ...breakForm(state, nowMs, "Hips too low: lift them in line with your shoulders."), reading };
-    if (hips < -MAX_PIKE) return { ...breakForm(state, nowMs, "Hips too high: lower them in line with your shoulders."), reading };
+    if (hips > MAX_SAG) return breakForm(state, nowMs, "Hips too low: lift them.", "lift-hips");
+    if (hips < -MAX_PIKE) return breakForm(state, nowMs, "Hips too high: lower them.", "lower-hips");
 
     // Good form.
     const next = state.holding ? { ...state, badSinceMs: null } : { ...state, holding: true, startMs: nowMs, badSinceMs: null };
-    return { state: next, event: none, reading };
+    return { state: next, event: none };
   },
 
   pause(state, nowMs) {

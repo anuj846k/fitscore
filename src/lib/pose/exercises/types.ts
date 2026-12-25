@@ -1,12 +1,13 @@
+import type { CueId } from "../../coach/lines.ts";
 import type { Point } from "../geometry.ts";
 
 export type ExerciseEvent =
   | { type: "none" }
   | { type: "rep" }
-  /** A try that did not count, with the reason to show. */
-  | { type: "no-rep"; reason: string }
-  /** A form problem while holding a position. */
-  | { type: "warn"; reason: string }
+  /** A try that did not count, or a hold that ended: the reason to show, and what the coach says. */
+  | { type: "no-rep"; reason: string; cue: CueId }
+  /** A form problem while holding a position. It is sent on every frame while it lasts. */
+  | { type: "warn"; reason: string; cue: CueId | null }
   /** The joints this exercise needs cannot be seen. */
   | { type: "not-visible" }
   /** The time limit is over. */
@@ -15,8 +16,6 @@ export type ExerciseEvent =
 export type Step<S> = {
   state: S;
   event: ExerciseEvent;
-  /** A live measurement, for example "Elbow 120°". */
-  reading: string | null;
 };
 
 /**

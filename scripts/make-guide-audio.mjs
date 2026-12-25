@@ -7,40 +7,22 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EXERCISES } from "../src/lib/pose/exercises/index.ts";
+import { MODEL, speech, VOICE } from "../src/lib/sarvam/speech.ts";
 
-const MODEL = "bulbul:v4-flash";
-const VOICE = process.env.VOICE ?? "sunny_en_social";
+const voice = process.env.VOICE ?? VOICE;
 const OUT = "public/audio/guides";
 
-const key = process.env.SARVAM_API_KEY;
-if (!key) throw new Error("Set SARVAM_API_KEY");
-const forSpeech = (text) => text.replace(/°/g, " degrees");
-
 async function speak(text, file, tries = 0) {
-  const res = await fetch("https://api.sarvam.ai/text-to-speech", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "api-subscription-key": key },
-    body: JSON.stringify({
-      text: forSpeech(text),
-      language_code: "en-IN",
-      model: MODEL,
-      speaker: VOICE,
-      speech_sample_rate: 24000,
-      output_audio_codec: "wav",
-    }),
-    signal: AbortSignal.timeout(60000),
-  });
-  if (res.status === 429 && tries < 5) {
+  const result = await speech(text, "wav", voice);
+  if (!result.ok && result.status === 429 && tries < 5) {
     const wait = 10 * (tries + 1);
     console.log(`rate limited, waiting ${wait} s`);
     await new Promise((r) => setTimeout(r, wait * 1000));
     return speak(text, file, tries + 1);
   }
-  if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 300)}`);
-  const audio = (await res.json()).audios?.[0];
-  if (!audio) throw new Error("No audio in the response");
+  if (!result.ok) throw new Error(`${result.status} ${result.error}`);
   const tmp = `${file}.wav`;
-  writeFileSync(tmp, Buffer.from(audio, "base64"));
+  writeFileSync(tmp, Buffer.from(result.base64, "base64"));
   // Trim silence at both ends, even out the loudness, and save as a small MP3.
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", tmp, "-af",
     "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-16:TP=-1.5",
@@ -49,7 +31,7 @@ async function speak(text, file, tries = 0) {
 }
 
 mkdirSync(OUT, { recursive: true });
-const manifest = { model: MODEL, voice: VOICE, lines: {} };
+const manifest = { model: MODEL, voice, lines: {} };
 for (const exercise of Object.values(EXERCISES)) {
   manifest.lines[exercise.id] = exercise.cues;
   for (const [i, cue] of exercise.cues.entries()) {

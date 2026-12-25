@@ -43,7 +43,7 @@ export const EXERCISES: Record<ExerciseId, ExerciseInfo> = {
     id: "squats",
     name: "Squats",
     unit: "reps",
-    summary: "As many as you can in 60 seconds. Leg strength.",
+    summary: "As many as you can in 60 seconds, no weights. Leg strength.",
     setup: "Put the phone side-on, about 2 metres away, so it sees you from head to feet.",
     turn: "Turn side-on so the camera can see your hip, knee and ankle.",
     cues: [

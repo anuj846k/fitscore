@@ -2,13 +2,13 @@ import type { SessionStatus } from "@/lib/pose/session";
 
 /** What the screen says for each tracking state. */
 export const messages: Record<SessionStatus, string> = {
-  empty: "Step into the picture. The camera must see your whole body, from the side.",
-  choose: "More than one person is in the picture. Tap the person doing the exercise.",
+  empty: "Step into the picture, side-on.",
+  choose: "Tap the person doing the exercise.",
   counting: "Counting. Keep your form.",
   turn: "Turn so the camera can see the joints this exercise needs.",
   searching: "Looking for you…",
   lost: "Lost you. Tap yourself again.",
-  blocked: "Someone is in front of you. Counting stopped until they move.",
+  blocked: "Someone is in the way. Counting is paused.",
 };
 
 /** Class names for the round option buttons. */

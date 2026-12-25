@@ -5,11 +5,14 @@ A fitness score out of 100. The phone camera counts the reps, each result is rat
 - **Home round:** push-ups, squats and a plank. About 6 minutes, only a phone needed, so it also works in a park.
 - **Gym round:** push-ups, squats, pull-ups and a 1.5-mile run or 500 m row, and a plank.
 
-Everything runs in the browser. The video never leaves the device, and results are saved in `localStorage` only.
+The video never leaves the device, and results are saved in `localStorage` only.
+
+A spoken coach, made with [Sarvam Bulbul](https://docs.sarvam.ai), calls out the reps and corrects your form, because you cannot read a phone that is two metres away.
 
 ## Run it
 
 ```bash
+cp .env.example .env   # then add your SARVAM_API_KEY for the spoken coach
 pnpm install        # also copies the MediaPipe wasm files to public/mediapipe
 pnpm dev            # http://localhost:3000
 ```
@@ -28,6 +31,7 @@ pnpm build
 ## Deploy
 
 1. Set `NEXT_PUBLIC_SITE_URL` to the public address (see `.env.example`). It is used for the sitemap and social images.
+   Set `SARVAM_API_KEY` too. It is only used on the server. Without it, everything works except the voice.
 2. Deploy as a normal Next.js app (for example on Vercel). `postinstall` copies the MediaPipe wasm files during the build.
 3. The pose model (`public/models/pose_landmarker_lite.task`, Apache 2.0, from Google MediaPipe) is served with the site.
 
@@ -38,6 +42,8 @@ pnpm build
 | Body points from the camera (MediaPipe Pose Landmarker, up to 3 people) | `src/components/camera/` |
 | Following the chosen person, smoothing the points | `src/lib/pose/tracker.ts`, `src/lib/pose/session.ts` |
 | Rep and hold rules for each exercise | `src/lib/pose/exercises/` |
+| What the coach shows and says, and when | `src/lib/coach/` |
+| Sarvam Bulbul text-to-speech, and the route that serves the lines | `src/lib/sarvam/`, `src/app/api/voice/` |
 | Rating charts and points | `src/lib/score/` |
 | Steps, results and share card | `src/components/flow/` |
 | Hand-drawn form animations | `src/components/form-guide/` |

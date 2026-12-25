@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { messages, toggle } from "@/components/camera/camera-copy";
 import { drawPoses } from "@/components/camera/draw-poses";
+import { useCoachVoice } from "@/components/camera/use-coach-voice";
 import { useVideoSource } from "@/components/camera/use-video-source";
 import { FormGuide } from "@/components/form-guide/form-guide";
 import { pillPrimary } from "@/components/ui";
+import { showCorrection, startCoach, stepCoach } from "@/lib/coach/coach";
 import { EXERCISES, type ExerciseId } from "@/lib/pose/exercises";
 import type { PushupStyle } from "@/lib/pose/exercises/pushups";
 import { formatSeconds } from "@/lib/pose/exercises/types";
 import type { Point } from "@/lib/pose/geometry";
 import type { Snapshot } from "@/lib/score/plans";
-import { chooseAt, startSession, stepSession, type SessionStatus } from "@/lib/pose/session";
+import { chooseAt, startSession, stepSession } from "@/lib/pose/session";
 
 type Props = {
   id: ExerciseId;
@@ -43,20 +45,21 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
   // Every exercise page starts with nobody chosen, so the right person is picked for each one.
   const sessionRef = useRef(startSession(counter));
   const posesRef = useRef<Point[][]>([]);
+  const coachRef = useRef(startCoach);
+  const voice = useCoachVoice(id);
 
   const [score, setScore] = useState(0);
   const [detail, setDetail] = useState<string | null>(counter.detail(counter.start, 0));
-  const [reading, setReading] = useState<string | null>(null);
-  const [status, setStatus] = useState<SessionStatus>("empty");
-  const [notice, setNotice] = useState("");
+  const [coachText, setCoachText] = useState("");
   const [done, setDone] = useState(false);
   const [style, setStyle] = useState<PushupStyle>("toes");
 
   const restart = useCallback(() => {
     sessionRef.current = startSession(counter);
+    coachRef.current = startCoach;
     setScore(0);
     setDone(false);
-    setNotice("");
+    setCoachText("");
     setDetail(counter.detail(counter.start, 0));
   }, [counter]);
 
@@ -72,6 +75,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
     onScoreRef.current?.(score);
   }, [score]);
   const { phase, modelRef } = video;
+  const { say, tick: playTick, isSpeaking } = voice;
 
   // The frame loop: find people, follow the chosen one, count, draw.
   useEffect(() => {
@@ -79,12 +83,6 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
     let raf = 0;
     let lastTime = -1;
     let lastHeld = -1;
-    let noticeTimer: ReturnType<typeof setTimeout> | undefined;
-    const show = (text: string) => {
-      setNotice(text);
-      clearTimeout(noticeTimer);
-      noticeTimer = setTimeout(() => setNotice(""), 2500);
-    };
 
     const tick = () => {
       const el = videoRef.current;
@@ -105,14 +103,21 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         sessionRef.current = frame.session;
         drawPoses(canvas.getContext("2d")!, poses, frame.chosen);
 
-        setScore(counter.score(frame.session.exercise, nowMs));
+        const total = counter.score(frame.session.exercise, nowMs);
+        setScore(total);
         setDetail(counter.detail(frame.session.exercise, nowMs));
-        setStatus(frame.status);
-        setReading(frame.reading);
-        if (frame.event.type === "no-rep" || frame.event.type === "warn") show(frame.event.reason);
         if (frame.event.type === "done") setDone(true);
+        if (frame.event.type === "rep") playTick();
+        const coach = stepCoach(
+          coachRef.current,
+          { event: frame.event, status: frame.status === "turn" ? info.turn : messages[frame.status], score: total, unit: info.unit, speaking: isSpeaking() },
+          performance.now(),
+        );
+        coachRef.current = coach.state;
+        setCoachText(coach.state.text);
+        if (coach.say) say(coach.say);
         // A photo for the share card: at each counted rep, or every 10 seconds of a hold.
-        const held = info.unit === "seconds" ? counter.score(frame.session.exercise, nowMs) : 0;
+        const held = info.unit === "seconds" ? total : 0;
         const holdMoment = info.unit === "seconds" && frame.status === "counting" && held % 10 === 5 && held !== lastHeld;
         if (frame.chosen !== null && (frame.event.type === "rep" || holdMoment)) {
           lastHeld = held;
@@ -122,11 +127,8 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(noticeTimer);
-    };
-  }, [phase, counter, modelRef, info.unit]);
+    return () => cancelAnimationFrame(raf);
+  }, [phase, counter, modelRef, info, say, playTick, isSpeaking]);
 
   function onTap(e: PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -134,11 +136,10 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
     const tap = { x: video.mirrored ? 1 - x : x, y: (e.clientY - rect.top) / rect.height };
     const nowMs = (videoRef.current?.currentTime ?? 0) * 1000;
     const chosen = chooseAt(sessionRef.current, posesRef.current, tap, counter, nowMs);
-    if (chosen) {
-      sessionRef.current = chosen;
-      setNotice("");
-    } else {
-      setNotice("Nobody there. Tap on the body of the person exercising.");
+    if (chosen) sessionRef.current = chosen;
+    else {
+      coachRef.current = showCorrection(coachRef.current, "Nobody there. Tap on a person.", performance.now());
+      setCoachText(coachRef.current.text);
     }
   }
 
@@ -150,9 +151,13 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         ? `Time is up. Final count: ${score}.`
         : video.ended
           ? `The video ended. Final ${info.unit === "seconds" ? "time" : "count"}: ${shown}.`
-          : status === "turn"
-            ? info.turn
-            : messages[status];
+          : coachText;
+
+  // The sound has to start inside the tap, or phones block it.
+  function startCamera() {
+    voice.start();
+    void video.startCamera(video.facing);
+  }
 
   const fileInput = (
     <label className={`${toggle(false)} inline-flex items-center focus-within:outline-2 focus-within:outline-accent`}>
@@ -163,7 +168,10 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         className="sr-only"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) void video.startFile(file);
+          if (file) {
+            voice.start();
+            void video.startFile(file);
+          }
           e.target.value = "";
         }}
       />
@@ -184,9 +192,15 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
           className={`absolute inset-0 h-full w-full cursor-crosshair touch-none ${video.mirrored ? "-scale-x-100" : ""}`}
         />
         {phase === "running" && (
-          <p className="pointer-events-none absolute top-3 left-3 rounded-xl bg-bg/80 px-3 py-1 font-display text-3xl font-black text-accent tabular-nums sm:text-4xl" aria-hidden="true">
-            {shown}
-          </p>
+          <>
+            <p className="pointer-events-none absolute top-3 left-3 rounded-xl bg-bg/80 px-3 py-1 font-display text-6xl font-black text-accent tabular-nums sm:text-7xl" aria-hidden="true">
+              {shown}
+            </p>
+            {/* One line, large enough to read from two metres away. */}
+            <p aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 bg-bg/80 px-4 py-3 text-xl leading-tight font-bold text-balance sm:text-3xl">
+              {message}
+            </p>
+          </>
         )}
         {phase !== "running" && (
           <div className="relative grid h-full place-items-center p-4 text-center sm:p-6">
@@ -196,7 +210,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
               {phase === "idle" && <p className="text-base text-muted sm:text-lg">{info.setup}</p>}
               {phase !== "loading" && (
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-3 sm:mt-6">
-                  <button type="button" onClick={() => video.startCamera(video.facing)} className={pillPrimary}>
+                  <button type="button" onClick={startCamera} className={pillPrimary}>
                     {phase === "error" ? "Try the camera again" : "Start the camera"}
                   </button>
                   {fileInput}
@@ -215,16 +229,17 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
               {shown}
             </p>
             {detail && <p className="mt-2 text-sm font-semibold">{detail}</p>}
-            <p className="mt-1 text-sm text-on-accent-muted tabular-nums">{reading ?? "Waiting for the body to be seen."}</p>
           </div>
         )}
 
         {actions}
 
         {phase === "running" && (
-          <div aria-live="polite" className="min-h-20">
-            <p className="text-lg font-semibold">{message}</p>
-            {notice && <p className="mt-2 text-fair">{notice}</p>}
+          <div>
+            <button type="button" className={toggle(voice.on)} aria-pressed={voice.on} onClick={voice.toggle}>
+              Coach voice {voice.on ? "on" : "off"}
+            </button>
+            {voice.failed && <p className="mt-2 text-sm text-muted">The coach voice could not load. Counting still works.</p>}
           </div>
         )}
 
