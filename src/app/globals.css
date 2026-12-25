@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #111111;
+  --color-card: #1a1a1a;
+  --color-raised: #242424;
+  --color-line: #2a2a2a;
+  --color-text: #f5f5f5;
+  --color-muted: #a3a3a3;
+  --color-accent: #f6ea5c;
+  --color-accent-hover: #fff27f;
+  --color-on-accent: #111111;
+  --color-on-accent-muted: #3b3712;
+  --color-good: #4ade80;
+  --color-fair: #fbbf24;
+  --color-poor: #f87171;
+
+  --font-display: var(--font-gabarito), system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
+
+  /* Paper and ink for the hand-drawn form guides. */
+  --color-paper: #fdfdfc;
+  --color-ink: #1d1d1f;
+  --color-marker-red: #d93a2b;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.on-accent :focus-visible {
+  outline-color: var(--color-on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  * {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,264 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { messages, toggle } from "@/components/camera/camera-copy";
+import { drawPoses } from "@/components/camera/draw-poses";
+import { useVideoSource } from "@/components/camera/use-video-source";
+import { FormGuide } from "@/components/form-guide/form-guide";
+import { pillPrimary } from "@/components/ui";
+import { EXERCISES, type ExerciseId } from "@/lib/pose/exercises";
+import type { PushupStyle } from "@/lib/pose/exercises/pushups";
+import { formatSeconds } from "@/lib/pose/exercises/types";
+import type { Point } from "@/lib/pose/geometry";
+import type { Snapshot } from "@/lib/score/plans";
+import { chooseAt, startSession, stepSession, type SessionStatus } from "@/lib/pose/session";
+
+type Props = {
+  id: ExerciseId;
+  /** Called whenever the count (or the held seconds) changes. */
+  onScore?: (score: number) => void;
+  /** Buttons shown under the score, for example "Save and continue". */
+  actions?: ReactNode;
+  /** Called with a photo of the person at a counted rep (or during a hold), for the share card. */
+  onSnapshot?: (snapshot: Snapshot) => void;
+};
+
+/** A small JPEG of the current frame, with the chosen person's body points. */
+function grab(video: HTMLVideoElement, pose: Point[]): Snapshot {
+  const w = 720;
+  const h = Math.round((w * video.videoHeight) / video.videoWidth);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext("2d")!.drawImage(video, 0, 0, w, h);
+  return { src: canvas.toDataURL("image/jpeg", 0.8), pose: pose.map(({ x, y, visibility }) => ({ x, y, visibility })) };
+}
+
+/** Live or recorded camera that counts one exercise for one chosen person. */
+export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
+  const info = EXERCISES[id];
+  const { counter } = info;
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Every exercise page starts with nobody chosen, so the right person is picked for each one.
+  const sessionRef = useRef(startSession(counter));
+  const posesRef = useRef<Point[][]>([]);
+
+  const [score, setScore] = useState(0);
+  const [detail, setDetail] = useState<string | null>(counter.detail(counter.start, 0));
+  const [reading, setReading] = useState<string | null>(null);
+  const [status, setStatus] = useState<SessionStatus>("empty");
+  const [notice, setNotice] = useState("");
+  const [done, setDone] = useState(false);
+  const [style, setStyle] = useState<PushupStyle>("toes");
+
+  const restart = useCallback(() => {
+    sessionRef.current = startSession(counter);
+    setScore(0);
+    setDone(false);
+    setNotice("");
+    setDetail(counter.detail(counter.start, 0));
+  }, [counter]);
+
+  const video = useVideoSource(videoRef, restart);
+
+  const onScoreRef = useRef(onScore);
+  const onSnapshotRef = useRef(onSnapshot);
+  useEffect(() => {
+    onScoreRef.current = onScore;
+    onSnapshotRef.current = onSnapshot;
+  }, [onScore, onSnapshot]);
+  useEffect(() => {
+    onScoreRef.current?.(score);
+  }, [score]);
+  const { phase, modelRef } = video;
+
+  // The frame loop: find people, follow the chosen one, count, draw.
+  useEffect(() => {
+    if (phase !== "running") return;
+    let raf = 0;
+    let lastTime = -1;
+    let lastHeld = -1;
+    let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+    const show = (text: string) => {
+      setNotice(text);
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => setNotice(""), 2500);
+    };
+
+    const tick = () => {
+      const el = videoRef.current;
+      const canvas = canvasRef.current;
+      const model = modelRef.current;
+      if (el && canvas && model && el.readyState >= 2 && el.currentTime !== lastTime) {
+        lastTime = el.currentTime;
+        if (canvas.width !== el.videoWidth) {
+          canvas.width = el.videoWidth;
+          canvas.height = el.videoHeight;
+        }
+        // The model needs a clock that only goes forward; the counters use the video's own time.
+        const detected = model.detectForVideo(el, performance.now());
+        const poses = detected.landmarks as Point[][];
+        const nowMs = el.currentTime * 1000;
+        posesRef.current = poses;
+        const frame = stepSession(sessionRef.current, poses, counter, nowMs);
+        sessionRef.current = frame.session;
+        drawPoses(canvas.getContext("2d")!, poses, frame.chosen);
+
+        setScore(counter.score(frame.session.exercise, nowMs));
+        setDetail(counter.detail(frame.session.exercise, nowMs));
+        setStatus(frame.status);
+        setReading(frame.reading);
+        if (frame.event.type === "no-rep" || frame.event.type === "warn") show(frame.event.reason);
+        if (frame.event.type === "done") setDone(true);
+        // A photo for the share card: at each counted rep, or every 10 seconds of a hold.
+        const held = info.unit === "seconds" ? counter.score(frame.session.exercise, nowMs) : 0;
+        const holdMoment = info.unit === "seconds" && frame.status === "counting" && held % 10 === 5 && held !== lastHeld;
+        if (frame.chosen !== null && (frame.event.type === "rep" || holdMoment)) {
+          lastHeld = held;
+          onSnapshotRef.current?.(grab(el, poses[frame.chosen]));
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(noticeTimer);
+    };
+  }, [phase, counter, modelRef, info.unit]);
+
+  function onTap(e: PointerEvent<HTMLCanvasElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const tap = { x: video.mirrored ? 1 - x : x, y: (e.clientY - rect.top) / rect.height };
+    const nowMs = (videoRef.current?.currentTime ?? 0) * 1000;
+    const chosen = chooseAt(sessionRef.current, posesRef.current, tap, counter, nowMs);
+    if (chosen) {
+      sessionRef.current = chosen;
+      setNotice("");
+    } else {
+      setNotice("Nobody there. Tap on the body of the person exercising.");
+    }
+  }
+
+  const shown = info.unit === "seconds" ? formatSeconds(score * 1000) : String(score);
+  const message =
+    phase !== "running"
+      ? "The camera is off."
+      : done
+        ? `Time is up. Final count: ${score}.`
+        : video.ended
+          ? `The video ended. Final ${info.unit === "seconds" ? "time" : "count"}: ${shown}.`
+          : status === "turn"
+            ? info.turn
+            : messages[status];
+
+  const fileInput = (
+    <label className={`${toggle(false)} inline-flex items-center`}>
+      Use a recorded video
+      <input
+        type="file"
+        accept="video/*"
+        className="sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void video.startFile(file);
+          e.target.value = "";
+        }}
+      />
+    </label>
+  );
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+      <div
+        className="relative mx-auto w-full overflow-hidden rounded-[20px] border border-line bg-card lg:col-start-1"
+        style={{ aspectRatio: video.ratio, maxWidth: `calc(70svh * ${video.ratio})` }}
+      >
+        <video ref={videoRef} playsInline muted className={`absolute inset-0 h-full w-full ${video.mirrored ? "-scale-x-100" : ""} ${phase === "running" ? "" : "invisible"}`} />
+        <canvas
+          ref={canvasRef}
+          onPointerDown={onTap}
+          aria-label="Camera picture. Tap a person to choose who is exercising."
+          className={`absolute inset-0 h-full w-full cursor-crosshair touch-none ${video.mirrored ? "-scale-x-100" : ""}`}
+        />
+        {phase === "running" && (
+          <p className="pointer-events-none absolute top-3 left-3 rounded-xl bg-bg/80 px-3 py-1 font-display text-3xl font-black text-accent tabular-nums sm:text-4xl" aria-hidden="true">
+            {shown}
+          </p>
+        )}
+        {phase !== "running" && (
+          <div className="absolute inset-0 grid place-items-center overflow-y-auto p-4 text-center sm:p-6">
+            <div className="max-w-[40ch]">
+              {phase === "loading" && <p className="text-lg">Starting the camera and the pose model…</p>}
+              {phase === "error" && <p className="text-lg text-poor" role="alert">{video.error}</p>}
+              {phase === "idle" && <p className="text-base text-muted sm:text-lg">{info.setup}</p>}
+              {phase !== "loading" && (
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-3 sm:mt-6">
+                  <button type="button" onClick={() => video.startCamera(video.facing)} className={pillPrimary}>
+                    {phase === "error" ? "Try the camera again" : "Start the camera"}
+                  </button>
+                  {fileInput}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <aside className="flex flex-col gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <div className="rounded-[20px] bg-accent p-5 text-on-accent sm:p-6">
+          <p className="font-semibold">{info.name}</p>
+          <p className="font-display text-7xl leading-none font-black tabular-nums sm:text-8xl" aria-live="polite">
+            {shown}
+          </p>
+          {detail && <p className="mt-2 text-sm font-semibold">{detail}</p>}
+          <p className="mt-1 text-sm text-on-accent-muted tabular-nums">{reading ?? "Waiting for the body to be seen."}</p>
+        </div>
+
+        {actions}
+
+        <div aria-live="polite" className="min-h-20">
+          <p className="text-lg font-semibold">{message}</p>
+          {notice && <p className="mt-2 text-fair">{notice}</p>}
+        </div>
+
+        {id === "pushups" && (
+          <fieldset>
+            <legend className="font-semibold">Push-up style</legend>
+            <p className="mb-2 text-sm text-muted">Both styles are counted. This changes the guide and, later, your rating chart.</p>
+            <div className="flex flex-wrap gap-2">
+              {(["toes", "knees"] as const).map((s) => (
+                <button key={s} type="button" className={toggle(style === s)} aria-pressed={style === s} onClick={() => setStyle(s)}>
+                  From the {s}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {video.source === "camera" ? (
+            <button type="button" className={toggle(false)} onClick={() => video.startCamera(video.facing === "user" ? "environment" : "user")} disabled={phase !== "running"}>
+              Use the {video.facing === "user" ? "back" : "front"} camera
+            </button>
+          ) : (
+            <button type="button" className={toggle(false)} onClick={video.playAgain}>
+              Play the video again
+            </button>
+          )}
+          <button type="button" className={toggle(false)} onClick={restart}>
+            Start again
+          </button>
+          {/* Before anything runs, the same button is already in the camera box. */}
+          {phase === "running" && fileInput}
+        </div>
+      </aside>
+
+      <div className="lg:col-start-1">
+        <FormGuide scene={id === "pushups" ? `pushups-${style}` : id} cues={info.cues} />
+      </div>
+    </div>
+  );
+}
