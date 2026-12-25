@@ -1,0 +1,51 @@
+# FitScore
+
+A fitness score out of 100. The phone camera counts the reps, each result is rated against people of the same age and sex, and the average is the FitScore.
+
+- **Home round:** push-ups, chair stands and a plank. About 6 minutes, no equipment.
+- **Gym round:** push-ups, squats, pull-ups and a 1.5-mile run or 500 m row, and a plank.
+
+Everything runs in the browser. The video never leaves the device, and results are saved in `localStorage` only.
+
+## Run it
+
+```bash
+pnpm install        # also copies the MediaPipe wasm files to public/mediapipe
+pnpm dev            # http://localhost:3000
+```
+
+The camera needs HTTPS on phones. To try it on a phone during development, use an HTTPS tunnel (for example `cloudflared tunnel --url http://localhost:3000`) or a preview deployment.
+
+## Checks
+
+```bash
+pnpm test           # counting, tracking, scoring and calendar tests
+pnpm typecheck
+pnpm lint
+pnpm build
+```
+
+## Deploy
+
+1. Set `NEXT_PUBLIC_SITE_URL` to the public address (see `.env.example`). It is used for the sitemap and social images.
+2. Deploy as a normal Next.js app (for example on Vercel). `postinstall` copies the MediaPipe wasm files during the build.
+3. The pose model (`public/models/pose_landmarker_lite.task`, Apache 2.0, from Google MediaPipe) is served with the site.
+
+## How it works
+
+| Part | Where |
+|---|---|
+| Body points from the camera (MediaPipe Pose Landmarker, up to 3 people) | `src/components/camera/` |
+| Following the chosen person, smoothing the points | `src/lib/pose/tracker.ts`, `src/lib/pose/session.ts` |
+| Rep and hold rules for each exercise | `src/lib/pose/exercises/` |
+| Rating charts and points | `src/lib/score/` |
+| Steps, results and share card | `src/components/flow/` |
+| Hand-drawn form animations | `src/components/form-guide/` |
+
+## Rating charts
+
+- Push-ups: Canadian Society for Exercise Physiology (men from the toes, women from the knees).
+- Chair stands, 60 and over: Senior Fitness Test normal ranges (Rikli and Jones).
+- Chair stands under 60, squats, pull-ups, plank, run and row: FitScore starting levels. Update them in `src/lib/score/levels.ts` as real results come in.
+
+FitScore tracks fitness progress. It is not a medical check.
