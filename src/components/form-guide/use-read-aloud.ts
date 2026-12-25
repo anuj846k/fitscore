@@ -1,52 +1,55 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { SceneId } from "./scenes";
 
-const noSubscribe = () => () => {};
-const canSpeak = () => typeof window !== "undefined" && "speechSynthesis" in window;
-
-/** Spoken numbers and symbols read better as words: "90°" becomes "90 degrees". */
-const forSpeech = (text: string) => text.replace(/°/g, " degrees");
-
-/** An English voice, if the device has one; otherwise the device's default voice. */
-function englishVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
-  return voices.find((v) => v.lang.startsWith("en") && v.localService) ?? voices.find((v) => v.lang.startsWith("en")) ?? null;
-}
-
-/**
- * Reads a list of lines aloud with the browser's built-in voice, one after another.
- * `current` is the line being read (for highlighting), or null when silent.
- */
-export function useReadAloud(lines: string[]) {
-  const supported = useSyncExternalStore(noSubscribe, canSpeak, () => false);
+export function useReadAloud(scene: SceneId, count: number) {
+  const player = useRef<HTMLAudioElement | null>(null);
   const [current, setCurrent] = useState<number | null>(null);
-  const run = useRef(0);
+  const [failed, setFailed] = useState(false);
 
   const stop = useCallback(() => {
-    run.current++;
-    if (canSpeak()) window.speechSynthesis.cancel();
+    const audio = player.current;
+    if (!audio) return;
+    player.current = null;
+    audio.onended = null;
+    audio.onerror = null;
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
     setCurrent(null);
   }, []);
 
-  const play = useCallback(() => {
-    if (!canSpeak()) return;
-    window.speechSynthesis.cancel();
-    const id = ++run.current;
-    const voice = englishVoice();
-    lines.forEach((line, i) => {
-      const u = new SpeechSynthesisUtterance(forSpeech(line));
-      if (voice) u.voice = voice;
-      u.rate = 0.95;
-      u.onstart = () => id === run.current && setCurrent(i);
-      u.onend = () => id === run.current && i === lines.length - 1 && setCurrent(null);
-      u.onerror = () => id === run.current && setCurrent(null);
-      window.speechSynthesis.speak(u);
-    });
-  }, [lines]);
+  function play() {
+    stop();
+    setFailed(false);
+    const exercise = scene === "pushups-toes" || scene === "pushups-knees" ? "pushups" : scene;
+    // Reuse the element started by the tap for every cue on mobile.
+    const audio = new Audio();
+    player.current = audio;
+    let index = 0;
 
-  // Stop talking when the guide changes (for example toes to knees) or the page closes.
-  useEffect(() => stop, [lines, stop]);
+    function fail() {
+      if (player.current !== audio) return;
+      stop();
+      setFailed(true);
+    }
 
-  return { supported, speaking: current !== null, current, play, stop };
+    function next() {
+      if (player.current !== audio) return;
+      if (index >= count) return stop();
+      setCurrent(index);
+      audio.src = `/audio/guides/${exercise}-${index}.mp3?v=sunny-v4`;
+      index++;
+      audio.play().catch(fail);
+    }
+
+    audio.onended = next;
+    audio.onerror = fail;
+    next();
+  }
+
+  useEffect(() => stop, [scene, count, stop]);
+
+  return { speaking: current !== null, current, play, stop, failed };
 }
