@@ -39,7 +39,7 @@ export function CardioForm({ onSave, last }: { onSave: (result: Result) => void;
     <form onSubmit={submit} noValidate className="max-w-[640px]">
       <fieldset>
         <legend className="text-xl font-extrabold">Choose one</legend>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-2 gap-2">
           {OPTIONS.map((o) => (
             <button
               key={o.id}
@@ -49,7 +49,7 @@ export function CardioForm({ onSave, last }: { onSave: (result: Result) => void;
                 setKind(o.id);
                 setError("");
               }}
-              className={`flex cursor-pointer flex-col rounded-[20px] border p-5 text-left transition-colors ${
+              className={`flex cursor-pointer flex-col rounded-[20px] border p-3 sm:p-5 text-left transition-colors ${
                 kind === o.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card hover:border-muted"
               }`}
             >
@@ -83,7 +83,7 @@ export function CardioForm({ onSave, last }: { onSave: (result: Result) => void;
       <p id="cardio-error" className="mt-4 min-h-6 text-poor" role="alert">
         {error}
       </p>
-      <button type="submit" className={`${pillPrimary} mt-2`}>
+      <button type="submit" className={`${pillPrimary} mt-2 w-full sm:w-auto`}>
         Save and {last ? "see my FitScore" : "continue"} <Arrow />
       </button>
       <p className="mt-4 text-sm text-muted">Stop if you feel pain, chest pressure or dizziness.</p>

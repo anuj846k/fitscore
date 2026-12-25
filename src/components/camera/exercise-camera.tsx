@@ -155,7 +155,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
             : messages[status];
 
   const fileInput = (
-    <label className={`${toggle(false)} inline-flex items-center`}>
+    <label className={`${toggle(false)} inline-flex items-center focus-within:outline-2 focus-within:outline-accent`}>
       Use a recorded video
       <input
         type="file"
@@ -171,10 +171,10 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+    <div className="grid gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
       <div
         className="relative mx-auto w-full overflow-hidden rounded-[20px] border border-line bg-card lg:col-start-1"
-        style={{ aspectRatio: video.ratio, maxWidth: `calc(70svh * ${video.ratio})` }}
+        style={phase === "running" ? { aspectRatio: video.ratio, maxWidth: `calc(70svh * ${video.ratio})` } : undefined}
       >
         <video ref={videoRef} playsInline muted className={`absolute inset-0 h-full w-full ${video.mirrored ? "-scale-x-100" : ""} ${phase === "running" ? "" : "invisible"}`} />
         <canvas
@@ -189,7 +189,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
           </p>
         )}
         {phase !== "running" && (
-          <div className="absolute inset-0 grid place-items-center overflow-y-auto p-4 text-center sm:p-6">
+          <div className="relative grid h-full place-items-center p-4 text-center sm:p-6">
             <div className="max-w-[40ch]">
               {phase === "loading" && <p className="text-lg">Starting the camera and the pose model…</p>}
               {phase === "error" && <p className="text-lg text-poor" role="alert">{video.error}</p>}
@@ -207,22 +207,26 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         )}
       </div>
 
-      <aside className="flex flex-col gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <div className="rounded-[20px] bg-accent p-5 text-on-accent sm:p-6">
-          <p className="font-semibold">{info.name}</p>
-          <p className="font-display text-7xl leading-none font-black tabular-nums sm:text-8xl" aria-live="polite">
-            {shown}
-          </p>
-          {detail && <p className="mt-2 text-sm font-semibold">{detail}</p>}
-          <p className="mt-1 text-sm text-on-accent-muted tabular-nums">{reading ?? "Waiting for the body to be seen."}</p>
-        </div>
+      <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        {phase === "running" && (
+          <div className="rounded-[20px] bg-accent p-5 text-on-accent sm:p-6">
+            <p className="font-semibold">{info.name}</p>
+            <p className="font-display text-7xl leading-none font-black tabular-nums sm:text-8xl" aria-live="polite">
+              {shown}
+            </p>
+            {detail && <p className="mt-2 text-sm font-semibold">{detail}</p>}
+            <p className="mt-1 text-sm text-on-accent-muted tabular-nums">{reading ?? "Waiting for the body to be seen."}</p>
+          </div>
+        )}
 
         {actions}
 
-        <div aria-live="polite" className="min-h-20">
-          <p className="text-lg font-semibold">{message}</p>
-          {notice && <p className="mt-2 text-fair">{notice}</p>}
-        </div>
+        {phase === "running" && (
+          <div aria-live="polite" className="min-h-20">
+            <p className="text-lg font-semibold">{message}</p>
+            {notice && <p className="mt-2 text-fair">{notice}</p>}
+          </div>
+        )}
 
         {id === "pushups" && (
           <fieldset>
@@ -238,22 +242,23 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
           </fieldset>
         )}
 
-        <div className="flex flex-wrap gap-2">
-          {video.source === "camera" ? (
-            <button type="button" className={toggle(false)} onClick={() => video.startCamera(video.facing === "user" ? "environment" : "user")} disabled={phase !== "running"}>
-              Use the {video.facing === "user" ? "back" : "front"} camera
+        {phase === "running" && (
+          <div className="flex flex-wrap gap-2">
+            {video.source === "camera" ? (
+              <button type="button" className={toggle(false)} onClick={() => video.startCamera(video.facing === "user" ? "environment" : "user")}>
+                Use the {video.facing === "user" ? "back" : "front"} camera
+              </button>
+            ) : (
+              <button type="button" className={toggle(false)} onClick={video.playAgain}>
+                Play the video again
+              </button>
+            )}
+            <button type="button" className={toggle(false)} onClick={restart}>
+              Start again
             </button>
-          ) : (
-            <button type="button" className={toggle(false)} onClick={video.playAgain}>
-              Play the video again
-            </button>
-          )}
-          <button type="button" className={toggle(false)} onClick={restart}>
-            Start again
-          </button>
-          {/* Before anything runs, the same button is already in the camera box. */}
-          {phase === "running" && fileInput}
-        </div>
+            {fileInput}
+          </div>
+        )}
       </aside>
 
       <div className="lg:col-start-1">

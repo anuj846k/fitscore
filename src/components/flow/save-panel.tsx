@@ -6,6 +6,7 @@ import { Arrow, pillLight } from "@/components/ui";
 import { formatSeconds } from "@/lib/pose/exercises/types";
 
 type Props = {
+  step: string;
   live: number;
   unit: "reps" | "seconds";
   last: boolean;
@@ -13,10 +14,11 @@ type Props = {
 };
 
 /** Saves the camera count, or a number the person types in when the camera could not be used. */
-export function SavePanel({ live, unit, last, onSave }: Props) {
+export function SavePanel({ step, live, unit, last, onSave }: Props) {
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const inputId = `typed-${step}`;
   const next = last ? "see my FitScore" : "continue";
   const shown = unit === "seconds" ? formatSeconds(live * 1000) : String(live);
 
@@ -32,29 +34,19 @@ export function SavePanel({ live, unit, last, onSave }: Props) {
 
   return (
     <div className="rounded-[20px] border border-line bg-card p-5">
-      {/* Nothing counted yet: saving now would give the lowest score by mistake. */}
-      <button
-        type="button"
-        onClick={() => onSave(live, "camera")}
-        disabled={live === 0}
-        className={`${pillLight} w-full disabled:cursor-not-allowed disabled:opacity-50`}
-      >
-        {live === 0 ? (unit === "seconds" ? "No hold timed yet" : "Nothing counted yet") : <>Save {shown} and {next} <Arrow /></>}
-      </button>
-      {live === 0 && (
-        <p className="mt-2 text-sm text-muted">
-          Start the camera or use a recorded video. If the camera cannot see you, type your result in.
-        </p>
+      {live > 0 && (
+        <button type="button" onClick={() => onSave(live, "camera")} className={`${pillLight} mb-3 w-full`}>
+          Save {shown} and {next} <Arrow />
+        </button>
       )}
-
       {typing ? (
-        <form onSubmit={submitTyped} noValidate className="mt-4">
-          <label htmlFor="typed" className="block text-sm font-semibold">
+        <form onSubmit={submitTyped} noValidate>
+          <label htmlFor={inputId} className="block text-sm font-semibold">
             {unit === "seconds" ? "Your time (minutes:seconds)" : "Your count"}
           </label>
           <div className="mt-2 flex gap-2">
             <input
-              id="typed"
+              id={inputId}
               inputMode={unit === "seconds" ? "text" : "numeric"}
               value={text}
               onChange={(e) => {
@@ -62,7 +54,7 @@ export function SavePanel({ live, unit, last, onSave }: Props) {
                 setError("");
               }}
               aria-invalid={!!error}
-              aria-describedby="typed-error"
+              aria-describedby={`${inputId}-error`}
               placeholder={unit === "seconds" ? "1:12" : "18"}
               className="min-h-11 w-full min-w-0 rounded-full border border-line bg-bg px-4 text-text aria-[invalid=true]:border-poor"
             />
@@ -70,17 +62,15 @@ export function SavePanel({ live, unit, last, onSave }: Props) {
               Save
             </button>
           </div>
-          <p id="typed-error" className="mt-2 min-h-5 text-sm text-poor" role="alert">
+          <p id={`${inputId}-error`} className="mt-2 min-h-5 text-sm text-poor" role="alert">
             {error}
           </p>
-          <p className="text-sm text-muted">Typed results are marked as typed on your score card.</p>
+          <p className="text-sm text-muted">Your breakdown will show that you entered this result.</p>
         </form>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className={toggle(false)} onClick={() => setTyping(true)}>
-            Type it in instead
-          </button>
-        </div>
+        <button type="button" className={`${toggle(false)} w-full`} onClick={() => setTyping(true)}>
+          Type it in instead
+        </button>
       )}
     </div>
   );

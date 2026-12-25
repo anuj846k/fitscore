@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { ogFonts } from "@/lib/og-fonts";
 
-export const alt = "FitScore: New Year, New Score. Your phone counts your reps. One score out of 100.";
+export const alt = "FitScore: What’s your FitScore? Your phone counts your reps. One score out of 100.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -30,8 +30,8 @@ export default async function Image() {
           FitScore
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 120, lineHeight: 0.95, letterSpacing: -4 }}>
-          <span>New Year,</span>
-          <span style={{ color: yellow }}>New Score.</span>
+          <span>What’s your</span>
+          <span style={{ color: yellow }}>FitScore?</span>
         </div>
         <div style={{ display: "flex", fontSize: 32, color: "#A3A3A3", fontWeight: 400, fontFamily: "Atkinson" }}>
           Your phone counts your reps. One score out of 100, rated for your age.

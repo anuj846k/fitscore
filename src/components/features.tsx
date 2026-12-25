@@ -26,13 +26,13 @@ const icon = (d: string) => (
 
 export function Features() {
   return (
-    <section id="features" className="py-24">
+    <section id="features" className="py-12 md:py-20">
       <div className={container}>
         <h2 className="max-w-[18ch] text-[clamp(2.25rem,5vw,3.25rem)] leading-none font-black tracking-[-0.035em]">
           Your numbers, rated for your age.
         </h2>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-6">
+        <div className="mt-7 grid gap-4 md:grid-cols-6">
           <Card
             className="md:col-span-3"
             icon={icon("M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z")}
@@ -50,7 +50,7 @@ export function Features() {
           <Card
             className="md:col-span-3"
             icon={icon("M5 20V10M12 20V4M19 20v-7")}
-            title="Score breakdown like a credit report"
+            title="Your next goal for each exercise"
             text="Strength, legs, core and cardio, each rated from Needs work to Excellent, with your next goal."
           >
             <div className="space-y-2.5">
@@ -87,7 +87,7 @@ export function Features() {
             className="md:col-span-2"
             icon={icon("M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2")}
             title="Retest in 30 days"
-            text="Same exercises, same chart. Your card shows how far you moved since last time."
+            text="Same exercises, same chart. Compare your score with your last round."
           >
             <p className="font-display text-4xl font-black tracking-tight tabular-nums">
               52 <span className="text-muted">→</span> 60

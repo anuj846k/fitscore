@@ -8,11 +8,11 @@ import { PLANS, type PlanId } from "@/lib/score/plans";
 import { startPlan, useSaved } from "@/lib/store";
 
 const choice = (active: boolean) =>
-  `flex cursor-pointer flex-col rounded-[20px] border p-5 text-left transition-colors ${
+  `flex cursor-pointer flex-col rounded-[20px] border p-3 sm:p-5 text-left motion-safe:transition-[border-color] ${
     active ? "border-accent bg-accent text-on-accent" : "border-line bg-card hover:border-muted"
   }`;
 
-export function StartForm() {
+export function StartForm({ initialPlan }: { initialPlan?: PlanId }) {
   const router = useRouter();
   const saved = useSaved();
   const [plan, setPlan] = useState<PlanId | null>(null);
@@ -23,7 +23,7 @@ export function StartForm() {
   const [sending, startSending] = useTransition();
 
   // Fill in what was chosen last time, without overwriting what the person types now.
-  const chosenPlan = plan ?? saved?.plan ?? "home";
+  const chosenPlan = plan ?? initialPlan ?? saved?.plan ?? "home";
   const ageText = age ?? (saved?.profile ? String(saved.profile.age) : "");
   const chosenSex = sex ?? saved?.profile?.sex ?? null;
 
@@ -40,21 +40,21 @@ export function StartForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-8 max-w-[720px]">
+    <form onSubmit={submit} noValidate className="mt-5 max-w-[720px]">
       <fieldset>
         <legend className="text-xl font-extrabold">Where are you doing it?</legend>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:gap-3">
           {Object.values(PLANS).map((p) => (
             <button key={p.id} type="button" aria-pressed={chosenPlan === p.id} onClick={() => setPlan(p.id)} className={choice(chosenPlan === p.id)}>
               <span className="text-2xl font-black">{p.name}</span>
               <span className={`mt-1 text-sm font-semibold ${chosenPlan === p.id ? "" : "text-muted"}`}>{p.minutes}</span>
-              <span className={`mt-3 text-sm ${chosenPlan === p.id ? "text-on-accent-muted" : "text-muted"}`}>{p.needs}</span>
+              <span className={`mt-2 text-sm ${chosenPlan === p.id ? "text-on-accent-muted" : "text-muted"}`}>{p.needs}</span>
             </button>
           ))}
         </div>
       </fieldset>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="age" className="block text-xl font-extrabold">
             Your age
@@ -87,7 +87,7 @@ export function StartForm() {
                   setSex(s);
                   setError("");
                 }}
-                className={`min-h-12 flex-1 cursor-pointer rounded-full px-5 font-semibold transition-colors ${
+                className={`min-h-12 flex-1 cursor-pointer rounded-full px-5 font-semibold ${
                   chosenSex === s ? "bg-accent text-on-accent" : "bg-raised text-text hover:bg-line"
                 }`}
               >
@@ -101,11 +101,11 @@ export function StartForm() {
         The charts are by age and sex. Women&apos;s push-ups are rated from the knees, because the chart is made that way.
       </p>
 
-      <p id="start-error" className="mt-4 min-h-6 text-poor" role="alert">
+      <p id="start-error" className="mt-3 text-poor empty:hidden" role="alert">
         {error}
       </p>
-      <button type="submit" disabled={sending} className={`${pillPrimary} mt-2`}>
-        {sending ? "Starting…" : "Start"} <Arrow />
+      <button type="submit" disabled={sending} className={`${pillPrimary} mt-5 w-full sm:w-auto`}>
+        {sending ? "Starting…" : "Start the " + PLANS[chosenPlan].name.toLowerCase() + " round"} <Arrow />
       </button>
       <p className="mt-3 text-sm text-muted">Your answers and results stay on this device.</p>
     </form>

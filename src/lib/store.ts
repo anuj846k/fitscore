@@ -15,6 +15,8 @@ const EMPTY: Saved = { profile: null, plan: null, results: {}, history: [] };
 
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: Saved } = { raw: null, value: EMPTY };
+/** True when the browser cannot store data: the data then lives in memory for this visit only. */
+let memoryOnly = false;
 
 function isProfile(p: unknown): p is Profile {
   const x = p as Profile;
@@ -38,12 +40,15 @@ function parse(raw: string | null): Saved {
   }
 }
 
-function read(): Saved {
-  let raw: string | null = null;
+export function readSaved(): Saved {
+  if (memoryOnly) return cache.value;
+  let raw: string | null;
   try {
     raw = window.localStorage.getItem(KEY);
   } catch {
     // Private mode or storage blocked: work without saving.
+    memoryOnly = true;
+    return cache.value;
   }
   if (raw !== cache.raw) cache = { raw, value: parse(raw) };
   return cache.value;
@@ -65,6 +70,7 @@ function write(next: Saved) {
       window.localStorage.setItem(KEY, raw);
     } catch {
       // Storage is blocked; keep the data for this visit only.
+      memoryOnly = true;
     }
   }
   cache = { raw, value: next };
@@ -83,21 +89,21 @@ function subscribe(listener: () => void) {
 
 /** The saved data, or null while rendering on the server (before the browser can be read). */
 export function useSaved(): Saved | null {
-  return useSyncExternalStore(subscribe, read, () => null);
+  return useSyncExternalStore(subscribe, readSaved, () => null);
 }
 
 export function startPlan(plan: PlanId, profile: Profile) {
-  write({ ...read(), plan, profile, results: {} });
+  write({ ...readSaved(), plan, profile, results: {} });
 }
 
 export function saveResult(step: StepId, result: Result) {
-  const saved = read();
+  const saved = readSaved();
   write({ ...saved, results: { ...saved.results, [step]: result } });
 }
 
 /** Keeps one history entry per finished round, so a reload does not add it twice. */
 export function recordScore(plan: PlanId, score: number) {
-  const saved = read();
+  const saved = readSaved();
   const today = new Date().toISOString().slice(0, 10);
   const last = saved.history.at(-1);
   if (last && last.date === today && last.plan === plan && last.score === score) return;

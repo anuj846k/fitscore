@@ -29,27 +29,23 @@ export function decodeShare(code: string): Shared | null {
   const n = Number(score);
   const r = RATINGS[Number(rating)];
   const t = TYPES[Number(type)];
-  if (!Number.isInteger(n) || n < 0 || n > 100 || !r || !t || !(plan in PLANS)) return null;
+  if (!Number.isInteger(n) || n < 0 || n > 100 || !r || !t || !Object.hasOwn(PLANS, plan)) return null;
   return { score: n, rating: r, type: t, plan: plan as PlanId };
 }
 
-export const HASHTAGS = "#FitScore2027 #NewYearNewScore";
+function challenge(s: Shared) {
+  const goal = s.score === 100 ? "match" : "beat";
+  return `I scored ${s.score}/100 on the FitScore ${s.plan} round. Can you ${goal} my score? #FitScore2027`;
+}
 
-/** Short, catchy post text. The same result always gets the same line, so it does not jump around. */
 export function caption(s: Shared, url: string): string {
-  const lines = [
-    `New Year, new score: ${s.score}/100 on FitScore. ${s.type}, apparently. Beat it 👉 ${url}`,
-    `My phone counted every rep. FitScore ${s.score}/100, ${s.rating.toLowerCase()}. Think you can beat ${s.type}? ${url}`,
-    `${s.score}/100. That is my FitScore for 2027. Your move 💪 ${url}`,
-    `Just got rated ${s.rating.toLowerCase()} for my age: ${s.score}/100 on FitScore. 5 minutes, no gym needed. Beat it: ${url}`,
-  ];
-  return `${lines[s.score % lines.length]} ${HASHTAGS}`;
+  return `${challenge(s)} ${url}`;
 }
 
 /** Links that open each app's post box with the text and the link filled in. */
 export function shareLinks(s: Shared, url: string) {
   const text = caption(s, url);
-  const withoutUrl = text.replace(` ${url}`, "").replace(`👉 ${HASHTAGS}`, HASHTAGS);
+  const withoutUrl = challenge(s);
   const q = encodeURIComponent;
   return {
     x: `https://x.com/intent/post?text=${q(withoutUrl)}&url=${q(url)}`,

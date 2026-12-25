@@ -57,7 +57,7 @@ export function StepView({ step }: { step: StepId }) {
 
   return (
     <>
-      <div className="mb-6">
+      <div className="mb-4 sm:mb-6">
         <p className="text-sm font-semibold text-muted">
           {plan.name}, step {index + 1} of {plan.steps.length}
         </p>
@@ -66,13 +66,13 @@ export function StepView({ step }: { step: StepId }) {
             <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= index ? "bg-accent" : "bg-raised"}`} />
           ))}
         </div>
-        <h1 className="mt-5 text-[clamp(2rem,5vw,3.25rem)] leading-none font-black tracking-[-0.035em]">
+        <h1 className="mt-3 text-[clamp(2rem,5vw,3.25rem)] leading-none font-black tracking-[-0.035em]">
           {STEP_NAMES[step]}
         </h1>
         <p className="mt-3 max-w-[60ch] text-muted sm:text-lg">
           {step === "cardio"
             ? "A run or a row, as fast as you can. Heart and lung fitness."
-            : `${EXERCISES[step].summary} ${EXERCISES[step].setup} The video stays on your phone.`}
+            : `${EXERCISES[step].summary} The video stays on your phone.`}
         </p>
         {earlier && <p className="mt-2 text-sm text-muted">You saved a result here before. Saving again replaces it.</p>}
       </div>
@@ -87,6 +87,7 @@ export function StepView({ step }: { step: StepId }) {
           onSnapshot={onSnapshot}
           actions={
             <SavePanel
+              step={step}
               live={live}
               unit={EXERCISES[step].unit}
               last={last}
