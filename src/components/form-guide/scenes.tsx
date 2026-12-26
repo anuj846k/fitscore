@@ -85,6 +85,68 @@ const squats: Scene = {
   },
 };
 
+/** One leg, from standing (0) to the knee at hip height (1). The foot hangs under the knee. */
+function legAt(lift: number): Pick<Pose, "knee" | "ankle"> {
+  const [hx, hy] = SQUAT.stand.hip;
+  const turn = lift * 1.42;
+  const knee: XY = [hx + 27 * Math.sin(turn), hy + 27 * Math.cos(turn)];
+  return { knee, ankle: [knee[0] - 5 * lift, knee[1] + 27] };
+}
+
+const highknees: Scene = {
+  viewBox: "110 18 192 142",
+  beats: [0.15, 0.5, 0.65],
+  label: "high knees, one leg after the other",
+  still: 0,
+  render(depth) {
+    // First half of the move: the near foot goes down. Second half: the far knee comes up.
+    const near = Math.max(0, 1 - 2 * depth);
+    const far = Math.max(0, 2 * depth - 1);
+    const pose: Pose = { ...SQUAT.stand, elbow: [186, 71], wrist: [203, 68], ...legAt(near) };
+    const up = fadeIn(Math.max(near, far), 0.7);
+    return (
+      <>
+        <Floor from={110} to={302} />
+        <GuideLine a={[198, 92]} b={[252, 92]} opacity={0.75 * up} />
+        <Figure pose={pose} strain={false} farLeg={legAt(far)} />
+        <Note x={226} y={84} color={RED} opacity={up}>
+          hip height
+        </Note>
+        <Note x={118} y={40} size={20}>
+          2 min
+        </Note>
+      </>
+    );
+  },
+};
+
+const treadmill: Scene = {
+  viewBox: "110 18 192 142",
+  beats: [0.02, 0.5, 0.52],
+  label: "a run on a treadmill",
+  render(depth) {
+    const pose: Pose = { ...SQUAT.stand, elbow: [186, 71], wrist: [203, 68], ...legAt(0.6 * depth) };
+    return (
+      <>
+        <g transform="translate(0 7)">
+          <Floor from={110} to={302} />
+        </g>
+        {/* The belt, the post, the screen and the handle */}
+        <g stroke={INK} strokeLinecap="round" fill="none">
+          <path d="M150,152 L250,152" strokeWidth="5" />
+          <path d="M246,150 L258,82" strokeWidth="2.6" />
+          <path d="M250,82 L270,74" strokeWidth="5" />
+          <path d="M256,94 L230,96" strokeWidth="2.6" />
+        </g>
+        <Figure pose={pose} strain={false} farLeg={legAt(0.6 * (1 - depth))} />
+        <Note x={118} y={40} size={20}>
+          1.5 miles
+        </Note>
+      </>
+    );
+  },
+};
+
 const PLANK = {
   good: { head: [272, 113], shoulder: [250, 122], elbow: [250, 148], wrist: [276, 148], hip: [189, 132], knee: [147, 139], ankle: [106, 146] } as Pose,
   sag: { head: [272, 113], shoulder: [250, 122], elbow: [250, 148], wrist: [276, 148], hip: [189, 146], knee: [147, 145], ankle: [106, 146] } as Pose,
@@ -121,7 +183,7 @@ const PULLUP = {
 };
 
 const pullups: Scene = {
-  viewBox: "160 -8 140 160",
+  viewBox: "154 -8 160 160",
   beats: [0.2, 0.5, 0.64],
   label: "a correct pull-up",
   render(depth) {
@@ -150,6 +212,8 @@ export const SCENES = {
   "pushups-toes": pushupScene("toes"),
   "pushups-knees": pushupScene("knees"),
   squats,
+  highknees,
+  treadmill,
   plank,
   pullups,
 };
@@ -162,5 +226,6 @@ export const CARD_POSES: Record<string, Pose> = {
   squats: SQUAT.bottom,
   pullups: PULLUP.top,
   plank: PLANK.good,
+  highknees: SQUAT.stand,
   cardio: SQUAT.stand,
 };
