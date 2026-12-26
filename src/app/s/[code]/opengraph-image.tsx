@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { LogoMark } from "@/components/logo";
 import { ogFonts } from "@/lib/og-fonts";
 import { decodeShare } from "@/lib/share";
 
@@ -19,7 +20,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
       <div style={{ display: "flex", width: "100%", height: "100%", background: black, color: "#F5F5F5", padding: 72, fontWeight: 900, fontFamily: "Gabarito" }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 40 }}>
-            <div style={{ display: "flex", width: 56, height: 56, borderRadius: 14, background: yellow }} />
+            <LogoMark size={56} />
             FitScore
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
