@@ -32,6 +32,18 @@
   --color-marker-red: #d93a2b;
 }
 
+/* A phone held on its side. */
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 500px));
+
+/* The camera fills the screen of a phone held on its side: the part with [data-full], and all inside it. */
+@custom-variant full {
+  @media (orientation: landscape) and (max-height: 500px) {
+    &:where([data-full], [data-full] *) {
+      @slot;
+    }
+  }
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-block: 1rem;
