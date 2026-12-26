@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { LogoMark } from "@/components/logo";
 import { ogFonts } from "@/lib/og-fonts";
 
 export const alt = "FitScore: What’s your FitScore? Your phone counts your reps. One score out of 100.";
@@ -26,7 +27,7 @@ export default async function Image() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 40 }}>
-          <div style={{ width: 56, height: 56, borderRadius: 14, background: yellow }} />
+          <LogoMark size={56} />
           FitScore
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 120, lineHeight: 0.95, letterSpacing: -4 }}>
