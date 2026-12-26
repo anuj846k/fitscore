@@ -191,7 +191,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
           ref={canvasRef}
           onPointerDown={onTap}
           aria-label="Camera picture. Tap a person to choose who is exercising."
-          className={`absolute inset-0 h-full w-full cursor-crosshair touch-none ${video.mirrored ? "-scale-x-100" : ""}`}
+          className={`absolute inset-0 h-full w-full cursor-crosshair touch-none ${video.mirrored ? "-scale-x-100" : ""} ${phase === "running" ? "" : "invisible"}`}
         />
         {phase === "running" && (
           <>

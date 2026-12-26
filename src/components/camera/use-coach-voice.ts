@@ -96,6 +96,8 @@ export function useCoachVoice(id: ExerciseId) {
       const clip = clipsRef.current.get(`${coach}/${coachClipId(coach, id, line)}`);
       if (!clip) return;
       hush();
+      // Phones can pause the sound, for example when people switch apps.
+      void audio.resume();
       const source = new AudioBufferSourceNode(audio, { buffer: clip });
       source.onended = () => {
         if (playingRef.current === source) playingRef.current = null;
@@ -110,6 +112,7 @@ export function useCoachVoice(id: ExerciseId) {
   const tick = useCallback(() => {
     const audio = audioRef.current;
     if (choiceRef.current === "off" || !audio) return;
+    void audio.resume();
     const now = audio.currentTime;
     const gain = new GainNode(audio);
     gain.gain.setValueAtTime(0.12, now);
