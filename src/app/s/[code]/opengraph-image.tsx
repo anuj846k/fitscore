@@ -28,7 +28,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
               {shared ? `Rated ${shared.rating.toLowerCase()} for their age` : "Your fitness score out of 100"}
             </div>
           </div>
-          <div style={{ display: "flex", fontSize: 44, color: yellow }}>Beat it.</div>
+          <div style={{ display: "flex", fontSize: 44, color: yellow }}>{score === 100 ? "Match it." : "Beat it."}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center" }}>
           <div style={{ display: "flex", fontSize: 300, lineHeight: 1, letterSpacing: -12 }}>{score}</div>

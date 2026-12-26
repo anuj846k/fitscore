@@ -25,7 +25,7 @@ test("plank: the hold ends when the hips stay low, and the time stops where the 
   assert.equal(state.holding, false);
   assert.equal(plank.score(state, 20_000), 9);
   const last = events.at(-1);
-  assert.match(last?.type === "warn" ? last.reason : "", /Hold ended at 0:09\. Hips too low/);
+  assert.match(last?.type === "no-rep" ? last.reason : "", /Hold ended at 0:09\. Hips too low/);
 });
 
 test("plank: says when the hips are too high", () => {

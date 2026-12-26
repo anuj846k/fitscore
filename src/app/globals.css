@@ -6,7 +6,7 @@
   --color-raised: #242424;
   --color-line: #2a2a2a;
   --color-text: #f5f5f5;
-  --color-muted: #a3a3a3;
+  --color-muted: #b2b2b2;
   --color-accent: #f6ea5c;
   --color-accent-hover: #fff27f;
   --color-on-accent: #111111;
@@ -27,6 +27,21 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-block: 1rem;
+}
+
+button, a, summary {
+  touch-action: manipulation;
+}
+
+fieldset, input {
+  min-inline-size: 0;
+}
+
+@media (max-width: 639px) {
+  input, select, textarea {
+    font-size: 1rem;
+  }
 }
 
 body {

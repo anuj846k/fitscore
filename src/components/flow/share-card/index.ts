@@ -120,9 +120,11 @@ async function split(ctx: CanvasRenderingContext2D, d: CardData, f: Fonts) {
 function footer(ctx: CanvasRenderingContext2D, d: CardData, f: Fonts, left: number, right: number) {
   ctx.fillStyle = C.yellow;
   ctx.font = `600 60px ${f.hand}`;
-  ctx.fillText("Beat it.", left - 2, H - 44);
+  const challenge = d.score === 100 ? "Match it." : "Beat it.";
+  ctx.fillText(challenge, left - 2, H - 44);
+  const space = right - left - ctx.measureText(challenge).width - 16;
   ctx.fillStyle = C.grey;
-  ctx.font = `700 26px ${f.body}`;
+  fitSize(ctx, d.site, (size) => `700 ${size}px ${f.body}`, space, 26);
   ctx.fillText(d.site, right - ctx.measureText(d.site).width, H - 54);
 }
 

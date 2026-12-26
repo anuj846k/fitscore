@@ -29,7 +29,7 @@ const caveat = Caveat({
 export const metadata: Metadata = {
   metadataBase: SITE_URL,
   applicationName: "FitScore",
-  title: "FitScore - New Year, New Score",
+  title: "FitScore | What’s your fitness score?",
   description:
     "Your phone camera counts your reps at home or in the gym. One score out of 100, rated for your age.",
 };

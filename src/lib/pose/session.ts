@@ -37,13 +37,12 @@ export type SessionFrame<S> = {
   status: SessionStatus;
   /** Index of the chosen person in this frame, for drawing. */
   chosen: number | null;
-  reading: string | null;
   event: ExerciseEvent;
 };
 
 export const startSession = <S,>(counter: Counter<S>): Session<S> => ({ track: emptyTrack, exercise: counter.start, smooth: null });
 
-const quiet = { reading: null, event: { type: "none" } as const };
+const quiet = { event: { type: "none" } as const };
 
 /** One camera frame: find the chosen person, then let the exercise counter look at them. */
 export function stepSession<S>(session: Session<S>, poses: Point[][], counter: Counter<S>, nowMs: number): SessionFrame<S> {
@@ -79,7 +78,6 @@ export function stepSession<S>(session: Session<S>, poses: Point[][], counter: C
     session: { track: found.state, exercise: step.state, smooth, smoothMs: nowMs },
     status: step.event.type === "not-visible" ? "turn" : "counting",
     chosen: found.index,
-    reading: step.reading,
     event: step.event,
   };
 }

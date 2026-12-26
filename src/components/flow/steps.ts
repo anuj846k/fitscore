@@ -4,7 +4,6 @@ import type { Result, StepId } from "@/lib/score/plans";
 
 export const STEP_NAMES: Record<StepId, string> = {
   pushups: EXERCISES.pushups.name,
-  "chair-stands": EXERCISES["chair-stands"].name,
   squats: EXERCISES.squats.name,
   pullups: EXERCISES.pullups.name,
   plank: EXERCISES.plank.name,

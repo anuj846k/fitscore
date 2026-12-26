@@ -37,7 +37,7 @@ export function planTestDays(testDate: string): TestDay[] {
     {
       date: testDate,
       title: "FitScore: do your exercises",
-      description: "Home: push-ups, chair stands and a plank, about 6 minutes. Gym: add squats, pull-ups and cardio. Then share your score card.",
+      description: "Home: push-ups, squats and a plank, about 6 minutes. Gym: add pull-ups and cardio. Then share your score card.",
     },
     retestDay(testDate),
   ];

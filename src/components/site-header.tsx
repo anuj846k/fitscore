@@ -10,9 +10,9 @@ const links = [
 
 export function SiteHeader() {
   return (
-    <header className="py-4">
-      <div className={`${container} flex items-center justify-between gap-4`}>
-        <a href="#top" aria-label="FitScore home" className="rounded-md">
+    <header className="border-b border-line py-2 sm:py-4">
+      <div className={`${container} flex items-center justify-between gap-2`}>
+        <a href="#top" aria-label="FitScore home" className="inline-flex min-h-11 items-center rounded-md">
           <Logo />
         </a>
         <nav aria-label="Main" className="flex items-center gap-1">
@@ -20,14 +20,14 @@ export function SiteHeader() {
             <a
               key={link.href}
               href={link.href}
-              className="hidden min-h-11 items-center rounded-full px-3 text-sm text-muted transition-colors hover:text-text md:inline-flex"
+              className="hidden min-h-11 items-center rounded-full px-3 text-sm text-muted transition-colors hover:text-text md:inline-flex first:inline-flex"
             >
               {link.label}
             </a>
           ))}
           <Link
             href="/start"
-            className="ml-2 inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold transition-colors hover:border-muted"
+            className="hidden md:inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 text-sm font-semibold transition-colors hover:border-muted"
           >
             Get my FitScore
           </Link>

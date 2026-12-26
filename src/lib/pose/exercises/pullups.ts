@@ -49,9 +49,9 @@ export const pullups: Counter<PullupState> = {
     const hip = middle(pose, [LM.leftHip, LM.rightHip]);
     // The mouth is close to the chin; MediaPipe has no chin point.
     const mouth = middle(pose, [LM.mouthLeft, LM.mouthRight]) ?? (seen(pose[LM.nose]) ? pose[LM.nose] : null);
-    if (!arm || !shoulder || !hands || !hip || !mouth) return { state, event: notVisible, reading: null };
+    if (!arm || !shoulder || !hands || !hip || !mouth) return { state, event: notVisible };
     // On a bar the hands are always above the shoulders. If not, the points are wrong in this frame.
-    if (hands.y >= shoulder.y) return { state, event: notVisible, reading: null };
+    if (hands.y >= shoulder.y) return { state, event: notVisible };
 
     const bar = state.bar === null ? hands.y : state.bar + (hands.y - state.bar) * BAR_SMOOTHING;
     state = { ...state, bar };
@@ -61,19 +61,17 @@ export const pullups: Counter<PullupState> = {
     const chinOver = mouth.y < bar;
     const atTop = chinOver && drop <= TOP_DROP;
     const hanging = drop >= HANG_DROP && elbow >= HANG_ELBOW;
-    const reading = `Elbow ${Math.round(elbow / 5) * 5}°, chin ${chinOver ? "over" : "below"} the bar`;
 
     if (state.phase === "up") {
       // Wait until the chin is clearly back below the bar.
-      if (mouth.y - bar < BELOW_BAR * torso) return { state, event: none, reading };
+      if (mouth.y - bar < BELOW_BAR * torso) return { state, event: none };
       state = { ...state, phase: "down" };
     }
 
     if (hanging) {
       return {
         state: { ...state, ready: true, pulling: false },
-        event: state.pulling ? { type: "no-rep", reason: "Not counted: pull until your chin is over the bar." } : none,
-        reading,
+        event: state.pulling ? { type: "no-rep", reason: "Not counted: chin over the bar.", cue: "chin-over" } : none,
       };
     }
     if (atTop) {
@@ -81,19 +79,17 @@ export const pullups: Counter<PullupState> = {
         return {
           state: { ...state, count: state.count + 1, phase: "up", ready: false, pulling: false, lastRepMs: nowMs },
           event: { type: "rep" },
-          reading,
         };
       }
-      if (state.ready) return { state: { ...state, phase: "up", ready: false, pulling: false }, event: none, reading };
+      if (state.ready) return { state: { ...state, phase: "up", ready: false, pulling: false }, event: none };
       return {
         state: { ...state, phase: "up", pulling: false },
-        event: { type: "no-rep", reason: "Not counted: straighten your arms fully at the bottom first." },
-        reading,
+        event: { type: "no-rep", reason: "Not counted: straighten your arms first.", cue: "straight-arms" },
       };
     }
     // Clearly on the way up from a dead hang.
-    if (state.ready && drop < HANG_DROP - 0.1) return { state: { ...state, pulling: true }, event: none, reading };
-    return { state, event: none, reading };
+    if (state.ready && drop < HANG_DROP - 0.1) return { state: { ...state, pulling: true }, event: none };
+    return { state, event: none };
   },
 
   // The bar may look different after a pause (camera moved), so it is learned again.

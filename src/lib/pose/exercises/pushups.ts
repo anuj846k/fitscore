@@ -57,14 +57,13 @@ export const pushups: Counter<PushupState> = {
 
   step(state, pose, nowMs) {
     const side = bestSide(pose, JOINTS);
-    if (!side) return { state, event: notVisible, reading: null };
+    if (!side) return { state, event: notVisible };
 
     const elbow = angleAt(side.Shoulder, side.Elbow, side.Wrist);
     const hips = belowLine(side.Shoulder, side.Knee, side.Hip) / (distance(side.Shoulder, side.Knee) || 1);
     const straight = hips <= MAX_SAG && hips >= -MAX_PIKE;
     const height = side.Wrist.y - side.Shoulder.y;
     const torso = distance(side.Shoulder, side.Hip);
-    const reading = `Elbow ${Math.round(elbow / 5) * 5}°`;
 
     if (state.phase === "up") {
       // The top height is learned while up; it follows the person if they move.
@@ -75,17 +74,16 @@ export const pushups: Counter<PushupState> = {
       const atBottom = elbow <= DOWN_ANGLE || (heightUsable && share <= DEEP_RATIO);
 
       if (atBottom && state.ready) {
-        return { state: { ...state, phase: "down", goodForm: straight, deepest: height, topHeight }, event: none, reading };
+        return { state: { ...state, phase: "down", goodForm: straight, deepest: height, topHeight }, event: none };
       }
       if (atTop) {
         const halfRep = state.ready && state.lowest < HALF_RATIO;
         return {
           state: { ...state, ready: true, topHeight, lowest: 1 },
-          event: halfRep ? { type: "no-rep", reason: "Not counted: go lower, until your chest is close to the floor." } : none,
-          reading,
+          event: halfRep ? { type: "no-rep", reason: "Not counted: go lower, chest near the floor.", cue: "go-lower" } : none,
         };
       }
-      return { state: { ...state, topHeight, lowest: state.ready ? Math.min(state.lowest, share) : state.lowest }, event: none, reading };
+      return { state: { ...state, topHeight, lowest: state.ready ? Math.min(state.lowest, share) : state.lowest }, event: none };
     }
 
     // Bottom part of the rep: judge the body line at the lowest point, where a sag shows.
@@ -96,12 +94,12 @@ export const pushups: Counter<PushupState> = {
       // Start the next top height from here, so it adapts if the person moves nearer or further.
       const next = { ...now, phase: "up" as const, goodForm: true, deepest: Infinity, lowest: 1, topHeight: height };
       if (!now.goodForm) {
-        return { state: next, event: { type: "no-rep", reason: "Not counted: your hips dropped. Keep shoulders, hips and knees in a line." }, reading };
+        return { state: next, event: { type: "no-rep", reason: "Not counted: keep your body straight.", cue: "straight-body" } };
       }
-      if (nowMs - state.lastRepMs < MIN_REP_MS) return { state: next, event: none, reading };
-      return { state: { ...next, count: state.count + 1, lastRepMs: nowMs }, event: { type: "rep" }, reading };
+      if (nowMs - state.lastRepMs < MIN_REP_MS) return { state: next, event: none };
+      return { state: { ...next, count: state.count + 1, lastRepMs: nowMs }, event: { type: "rep" } };
     }
-    return { state: now, event: none, reading };
+    return { state: now, event: none };
   },
 
   pause: (state) => ({ ...state, phase: "up", goodForm: true, deepest: Infinity, ready: false, lowest: 1, topHeight: 0 }),

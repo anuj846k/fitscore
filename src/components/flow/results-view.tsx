@@ -19,7 +19,7 @@ import { recordScore, useSaved } from "@/lib/store";
 export function ResultsView() {
   const saved = useSaved();
   const [status, setStatus] = useState("");
-  const [usePhoto, setUsePhoto] = useState(true);
+  const [usePhoto, setUsePhoto] = useState(false);
   const clearStatus = useCallback(() => setStatus(""), []);
   const plan = saved?.plan ? PLANS[saved.plan] : null;
   const result = plan && saved?.profile ? fitScore(plan, saved.results, saved.profile) : null;
@@ -57,7 +57,7 @@ export function ResultsView() {
 
   const rating = scoreRating(score);
   const lines = [
-    ...result.parts.map((p) => ({ name: STEP_NAMES[p.step], value: describe(p.step, p.result).split(" ")[0], typed: p.result.method === "typed" })),
+    ...result.parts.map((p) => ({ name: STEP_NAMES[p.step], value: describe(p.step, p.result).split(" ")[0] })),
   ];
   const previous = saved.history.filter((h) => h.plan === plan.id).at(-2);
   const today = localToday();
@@ -68,6 +68,7 @@ export function ResultsView() {
   // The photo from the strongest exercise, or else from any exercise done with the camera.
   const order: StepId[] = [...(best ? [best.step] : []), ...plan.steps];
   const shot = order.map((s) => saved.results[s]?.snapshot).find(Boolean) ?? null;
+  const site = process.env.NEXT_PUBLIC_SITE_URL ? SITE_URL : new URL(window.location.origin);
   const card: CardData = {
     score,
     rating,
@@ -80,7 +81,7 @@ export function ResultsView() {
         : null,
     plan: plan.name,
     date: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),
-    site: SITE_URL.host,
+    site: site.host,
   };
 
   const shared: Shared = {
@@ -89,7 +90,7 @@ export function ResultsView() {
     type: best?.title ?? "The All-rounder",
     plan: plan.id,
   };
-  const shareUrl = new URL(`/s/${encodeShare(shared)}`, SITE_URL).toString();
+  const shareUrl = new URL(`/s/${encodeShare(shared)}`, site).toString();
 
   async function cardFile() {
     const blob = await toBlob(await drawCard(card));
@@ -98,8 +99,11 @@ export function ResultsView() {
 
   async function share() {
     try {
-      const file = await cardFile();
-      if (!navigator.canShare?.({ files: [file] })) return download();
+      const file = await cardFile().catch(() => null);
+      if (!file || !navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ text: caption(shared, shareUrl) });
+        return;
+      }
       await navigator.share({ files: [file], text: caption(shared, shareUrl) });
       setStatus("");
     } catch (e) {
@@ -134,16 +138,18 @@ export function ResultsView() {
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:auto-rows-min lg:gap-9 lg:grid-cols-[minmax(0,1fr)_380px]">
       <Toast message={status} onDone={clearStatus} />
-      <div>
-        <p className="font-semibold text-muted">
-          {plan.name} round, compared with {saved.profile.sex === "man" ? "men" : "women"} aged {saved.profile.age}
-        </p>
-        <h1 className="mt-2 font-display text-[clamp(6rem,22vw,11rem)] leading-[0.85] font-black tracking-[-0.04em] text-accent tabular-nums">{score}</h1>
-        <p className="mt-3 text-3xl font-black">{rating}</p>
-        <p className="mt-2 max-w-[52ch] text-muted">
-          Your FitScore is out of 100. No reps gives 0; Excellent for your age starts at 80.
+      <section className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <h1 className="text-xl font-extrabold">Your FitScore</h1>
+        <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">
+          <p className="font-display text-[clamp(5rem,21vw,9rem)] leading-[0.9] font-black tracking-[-0.025em] text-accent tabular-nums">
+            {score}<span className="ml-1 text-[0.27em] tracking-tight text-muted">/100</span>
+          </p>
+          <p className="pb-1 font-display text-2xl font-extrabold">{rating}</p>
+        </div>
+        <p className="mt-3 text-muted">
+          {plan.name} round · Compared with {saved.profile.sex === "man" ? "men" : "women"} aged {saved.profile.age}
         </p>
         {previous && (
           <p className="mt-2 text-muted">
@@ -152,12 +158,36 @@ export function ResultsView() {
           </p>
         )}
 
-        <ul className="mt-10 grid gap-3">
+      </section>
+
+      <section className="on-accent min-w-0 self-start rounded-3xl bg-accent p-4 text-on-accent sm:p-6 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+        <h2 className="font-display text-2xl font-black tracking-tight">Challenge a friend</h2>
+        <p className="mt-1 text-sm text-on-accent-muted">Send the {plan.name.toLowerCase()} round with your score. Your photo and age stay out of the link.</p>
+        <SocialShare shared={shared} url={shareUrl} makeFile={cardFile} onStatus={setStatus} onShare={share} />
+        <CardPreview card={card} />
+        {shot && (
+          <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
+            <input type="checkbox" checked={usePhoto} onChange={(e) => setUsePhoto(e.target.checked)} className="size-5 accent-on-accent" />
+            Put my photo on the card
+          </label>
+        )}
+        {shot && <p className="text-sm text-on-accent-muted">The photo is from your camera and stays on this device until you share it.</p>}
+        <button type="button" onClick={download} className="mt-2 min-h-11 w-full cursor-pointer rounded-full border border-black/40 font-bold hover:bg-black/5">
+          Download score card
+        </button>
+      </section>
+
+      <section className="min-w-0 lg:col-start-1">
+        <h2 className="text-2xl font-black">Exercise breakdown</h2>
+        <ul className="mt-4 grid gap-3">
           {result.parts.map((p) => (
             <li key={p.step} className="rounded-[20px] border border-line bg-card p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-xl font-extrabold">{STEP_NAMES[p.step]}</h2>
+                <h3 className="text-xl font-extrabold">{STEP_NAMES[p.step]}</h3>
                 <p className="font-semibold tabular-nums">{p.rated.points} / 100</p>
+              </div>
+              <div className="my-3 h-1.5 rounded-full bg-white/10" aria-hidden="true">
+                <div className="h-full rounded-full bg-accent" style={{ width: p.rated.points + "%" }} />
               </div>
               <p className="mt-1">
                 {describe(p.step, p.result)}: <span className="font-bold">{p.rated.rating}</span>
@@ -172,28 +202,8 @@ export function ResultsView() {
             </li>
           ))}
         </ul>
-      </div>
-
-      <aside className="flex flex-col gap-4 self-start lg:sticky lg:top-6">
-        <div className="rounded-[20px] bg-accent p-6 text-on-accent">
-          <h2 className="text-2xl font-black">Share your card</h2>
-          <p className="mt-1 text-on-accent-muted">Your race bib for the group chat or your story.</p>
-          <CardPreview card={card} />
-          {shot && (
-            <label className="mt-3 flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
-              <input type="checkbox" checked={usePhoto} onChange={(e) => setUsePhoto(e.target.checked)} className="size-5 accent-on-accent" />
-              Put my photo on the card
-            </label>
-          )}
-          {shot && <p className="text-sm text-on-accent-muted">The photo is from your camera and stays on this device until you share it.</p>}
-          <button type="button" onClick={share} className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-on-accent px-6 font-bold text-accent">
-            Share my FitScore <Arrow />
-          </button>
-          <button type="button" onClick={download} className="mt-2 inline-flex min-h-11 w-full cursor-pointer items-center justify-center font-semibold underline underline-offset-4">
-            Download the image
-          </button>
-          <SocialShare shared={shared} url={shareUrl} makeFile={cardFile} onStatus={setStatus} />
-        </div>
+      </section>
+      <aside className="flex flex-col gap-4 lg:col-start-1">
         <div className="rounded-[20px] border border-line bg-card p-6">
           <h2 className="text-xl font-extrabold">Retest in 30 days</h2>
           <p className="mt-1 text-muted">Same exercises, same chart. See how far you move.</p>
@@ -206,7 +216,7 @@ export function ResultsView() {
             </a>
           </div>
         </div>
-        <Link href="/start" className="text-sm font-semibold underline underline-offset-4">
+        <Link href="/start" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
           Do it again or switch between home and gym
         </Link>
         <p className="text-xs text-muted">FitScore is a fitness score to track your progress. It is not a medical check.</p>
@@ -229,7 +239,7 @@ function CardPreview({ card }: { card: CardData }) {
     };
   }, [key]);
   return (
-    <div className="mt-4 aspect-[4/5] overflow-hidden rounded-xl bg-on-accent">
+    <div className="mx-auto mt-4 aspect-[4/5] max-w-72 overflow-hidden rounded-xl bg-on-accent">
       {src && (
         // A generated data image; next/image adds nothing here.
         // eslint-disable-next-line @next/next/no-img-element

@@ -15,7 +15,7 @@ test("pull-ups: counts hang, chin over bar, hang", () => {
 test("pull-ups: a pull that does not reach the bar does not count", () => {
   const { state, events } = run(pullups, [hang, middle, hang]);
   assert.equal(state.count, 0);
-  assert.match(events[0].type === "no-rep" ? events[0].reason : "", /chin is over the bar/);
+  assert.match(events[0].type === "no-rep" ? events[0].reason : "", /chin over the bar/);
 });
 
 test("pull-ups: half reps from the middle do not count", () => {

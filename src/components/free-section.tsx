@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Arrow, Check, container, pillPrimary } from "@/components/ui";
 
 const included = [
-  "Home: push-ups, chair stands and a plank",
-  "Gym: adds squats, pull-ups and a run or a row",
+  "Home: push-ups, squats and a plank",
+  "Gym: push-ups, squats, pull-ups, cardio and a plank",
   "Your FitScore out of 100",
   "A rating for your age and sex",
   "A score card you can share",
@@ -12,7 +12,7 @@ const included = [
 
 export function FreeSection() {
   return (
-    <section id="free" className="py-24">
+    <section id="free" className="pb-16 pt-4 md:py-16">
       <div className={`${container} grid items-start gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)]`}>
         <div>
           <h2 className="max-w-[14ch] text-[clamp(2.25rem,5vw,3.25rem)] leading-none font-black tracking-[-0.035em]">
@@ -34,7 +34,7 @@ export function FreeSection() {
           </ul>
         </div>
 
-        <div className="on-accent rounded-[20px] bg-accent p-7 text-on-accent">
+        <div className="on-accent rounded-[20px] bg-accent p-4 sm:p-7 text-on-accent">
           <h3 className="text-2xl font-black tracking-tight">Add it to your calendar</h3>
           <p className="mt-2 text-on-accent-muted">Two all-day reminders: your day and your retest.</p>
           <CalendarButtons />

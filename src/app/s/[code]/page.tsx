@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ScoreTicket } from "@/components/score-ticket";
 import { PageHeader } from "@/components/page-header";
 import { Arrow, container, pillPrimary } from "@/components/ui";
 import { PLANS } from "@/lib/score/plans";
@@ -10,10 +11,10 @@ import { decodeShare } from "@/lib/share";
 export async function generateMetadata({ params }: PageProps<"/s/[code]">): Promise<Metadata> {
   const shared = decodeShare((await params).code);
   if (!shared) return {};
-  const title = `${shared.score}/100 on FitScore. Beat it.`;
+  const title = `${shared.score}/100 on FitScore. ${shared.score === 100 ? "Match it." : "Beat it."}`;
   return {
     title,
-    description: `${shared.type}, rated ${shared.rating.toLowerCase()} for their age. Your phone counts your reps; get your own score in about 6 minutes.`,
+    description: `${shared.type}, rated ${shared.rating.toLowerCase()} for their age. Your phone counts your reps; get your own score in ${PLANS[shared.plan].minutes.toLowerCase()}.`,
     // A shared result is for friends, not for search engines.
     robots: { index: false },
     twitter: { card: "summary_large_image", title },
@@ -39,22 +40,21 @@ export default function SharedPage({ params }: PageProps<"/s/[code]">) {
 async function SharedResult({ params }: { params: Promise<{ code: string }> }) {
   const shared = decodeShare((await params).code);
   if (!shared) notFound();
+  const plan = PLANS[shared.plan];
+  const goal = shared.score === 100 ? "match" : "beat";
   return (
-    <>
-        <p className="font-semibold text-muted">A friend did the {PLANS[shared.plan].name.toLowerCase()} round and scored</p>
-        <p className="mt-2 font-display text-[clamp(6rem,24vw,12rem)] leading-[0.85] font-black tracking-[-0.04em] text-accent tabular-nums">
-          {shared.score}
-          <span className="text-[0.3em] text-muted">/100</span>
-        </p>
-        <h1 className="mt-4 text-[clamp(2.25rem,6vw,4rem)] leading-none font-black tracking-[-0.03em]">{shared.type}</h1>
-        <p className="mt-3 max-w-[52ch] text-lg text-muted">
-          Rated {shared.rating.toLowerCase()} against people of the same age. Your phone camera counts your reps at home or in the gym, and you get your own
-          score out of 100.
-        </p>
-        <Link href="/start" className={`${pillPrimary} mt-8`}>
-          Beat {shared.score} <Arrow />
+    <div className="grid items-center gap-7 md:grid-cols-2 md:gap-14 md:py-14">
+      <ScoreTicket result={shared} />
+      <div>
+        <h1 className="text-4xl leading-none font-black tracking-tight sm:text-6xl">Can you {goal} {shared.score}?</h1>
+        <p className="mt-3 text-lg">Take the same {plan.name.toLowerCase()} round. Your score is rated for your age and sex.</p>
+        <p className="mt-3 text-muted">{plan.steps.length} exercises · {plan.minutes}</p>
+        <p className="text-muted">You’ll need {plan.needs.charAt(0).toLowerCase() + plan.needs.slice(1)}</p>
+        <Link href={`/start?round=${plan.id}`} className={`${pillPrimary} mt-5 w-full sm:w-auto`}>
+          Take the challenge <Arrow />
         </Link>
-        <p className="mt-3 text-sm text-muted">Free. No sign-up. About 6 minutes.</p>
-    </>
+        <p className="mt-3 text-sm text-muted">Free · No sign-up · Camera optional</p>
+      </div>
+    </div>
   );
 }
