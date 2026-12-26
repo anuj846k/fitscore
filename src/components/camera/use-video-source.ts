@@ -1,7 +1,7 @@
 "use client";
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { loadPoseModel, preloadPoseModel } from "@/components/camera/load-pose-model";
 
 export type Facing = "environment" | "user";
@@ -118,6 +118,10 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
       release();
     };
   }, [release, videoRef]);
+
+  // Next.js keeps a page that people leave and shows it again as it was, but the camera and the
+  // sound are off by then. So it goes back to the "Start the camera" button, which turns both on.
+  useLayoutEffect(() => () => setPhase("idle"), []);
 
   return {
     modelRef,
