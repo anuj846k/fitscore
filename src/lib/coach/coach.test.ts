@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { EXERCISE_IDS } from "../pose/exercises/index.ts";
 import type { ExerciseEvent } from "../pose/exercises/types.ts";
 import { CORRECTION_HOLD_MS, CUE_GAP_MS, SAME_CUE_GAP_MS, SETTLE_MS, startCoach, stepCoach, type CoachInput } from "./coach.ts";
-import { coachClipId, coachLine, COACH_IDS, COACHES } from "./coaches.ts";
+import { coachClipId, COACH_IDS, COACHES, type CoachId } from "./coaches.ts";
 import { COUNT_EVERY, countsFor, USTAD_COUNT_EVERY, linesFor, type LineId } from "./lines.ts";
 
 const none: ExerciseEvent = { type: "none" };
 const low: ExerciseEvent = { type: "no-rep", reason: "Go lower.", cue: "go-lower" };
 const tall: ExerciseEvent = { type: "no-rep", reason: "Stand up fully.", cue: "stand-tall" };
 const hips: ExerciseEvent = { type: "warn", reason: "Hips too low.", cue: "lift-hips" };
+
+const textOf = (coach: CoachId, clip: string) => (COACHES[coach].lines as Record<string, string>)[clip];
 
 /** Runs [time, input] frames and returns every text change and every spoken line. */
 function play(frames: [number, Partial<CoachInput>][]) {
@@ -70,22 +73,28 @@ test("the coach does not talk over itself, except when time is up", () => {
   assert.deepEqual(play([[0, { event: { type: "done" }, speaking: true }]]).said, ["time-up"]);
 });
 
-test("every coach clip is reachable from an exercise and only scripted lines are accepted", () => {
+test("every coach clip is reachable from an exercise", () => {
   for (const coach of COACH_IDS) {
     const clips = new Set<string>();
     for (const id of EXERCISE_IDS) {
       for (const line of linesFor(id, coach === "ustad" ? USTAD_COUNT_EVERY : COUNT_EVERY)) {
         const clip = coachClipId(coach, id, line);
-        assert.ok(coachLine(coach, clip)?.text, `${coach} ${clip}`);
+        assert.ok(textOf(coach, clip), `${coach} ${clip}`);
         clips.add(clip);
       }
     }
     assert.deepEqual(clips, new Set(Object.keys(COACHES[coach].lines)));
   }
-  assert.equal(coachLine("calm", "hold-90")?.text, "1 minute 30.");
-  assert.equal(coachLine("ustad", "hold-60")?.language, "hi-IN");
-  for (const bad of ["count-7", "count-105", "hold-45", "squats-count-7", "hello", "constructor", "__proto__"]) assert.equal(coachLine("ustad", bad), undefined);
-  for (const bad of ["toString", "milkha", ""]) assert.equal(coachLine(bad, "count-5"), undefined);
+  assert.equal(textOf("calm", "hold-90"), "1 minute 30.");
+});
+
+test("every coach line has a recorded file that still matches its text", () => {
+  const folder = new URL("../../../public/audio/coach/", import.meta.url);
+  const recorded = JSON.parse(readFileSync(new URL("manifest.json", folder), "utf8"));
+  for (const coach of COACH_IDS) {
+    assert.deepEqual(recorded[coach], COACHES[coach].lines, "Run scripts/make-coach-audio.mjs");
+    for (const clip of Object.keys(COACHES[coach].lines)) assert.ok(existsSync(new URL(`${coach}/${clip}.mp3`, folder)), `${coach}/${clip}.mp3`);
+  }
 });
 
 test("Ustad Ji opens each exercise with its own banter and always says the count first", () => {
@@ -94,16 +103,16 @@ test("Ustad Ji opens each exercise with its own banter and always says the count
     for (const id of ["pushups", "squats", "pullups"] as const) {
       const line = `count-${reps}` as const;
       const clip = coachClipId("ustad", id, line);
-      const text = coachLine("ustad", clip)?.text;
+      const text = textOf("ustad", clip);
       assert.ok(text);
       assert.match(text, new RegExp(`^${number}[!।]`));
       jokes.add(text);
-      assert.equal(coachLine("calm", coachClipId("calm", id, "count-5"))?.text, "5!");
+      assert.equal(textOf("calm", coachClipId("calm", id, "count-5")), "5!");
     }
     assert.equal(jokes.size, 3);
   }
   assert.equal(coachClipId("ustad", "squats", "count-12"), "count-12");
-  assert.match(coachLine("ustad", "count-99")!.text, /^निन्यानवे!/);
+  assert.match(textOf("ustad", "count-99"), /^निन्यानवे!/);
 });
 
 test("high knees are called every 25 lifts by both coaches, with the count first", () => {
@@ -112,8 +121,8 @@ test("high knees are called every 25 lifts by both coaches, with the count first
   const frames = Array.from({ length: 330 }, (_, score): [number, Partial<CoachInput>] => [score * 400, { score, countEvery: every, lastCount: last }]);
   assert.deepEqual(play(frames).said.slice(0, 2), ["count-25", "count-50"]);
   assert.equal(play(frames).said.at(-1), "count-300");
-  assert.equal(coachLine("calm", "count-150")?.text, "150!");
-  assert.match(coachLine("ustad", coachClipId("ustad", "highknees", "count-200"))!.text, /^दो सौ!/);
+  assert.equal(textOf("calm", "count-150"), "150!");
+  assert.match(textOf("ustad", coachClipId("ustad", "highknees", "count-200")), /^दो सौ!/);
 });
 
 test("Ustad Ji calls every third rep even when a previous joke is still playing", () => {

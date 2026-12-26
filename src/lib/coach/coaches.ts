@@ -7,7 +7,7 @@ type Coach = {
   /** A Sarvam Bulbul voice. */
   voice: string;
   language: "en-IN" | "hi-IN";
-  /** The .env name of a cloned voice ID. When it is set, it is used instead of `voice`. */
+  /** The .env name of a cloned voice ID. When it is set, the lines are recorded with it instead of `voice`. */
   clonedVoiceEnv?: string;
   lines: Record<CueId, string> & Record<string, string>;
 };
@@ -54,19 +54,8 @@ export type CoachId = keyof typeof COACHES;
 export const COACH_IDS = Object.keys(COACHES) as CoachId[];
 export const isCoachId = (id: string): id is CoachId => Object.hasOwn(COACHES, id);
 
-/** Resolve exercise-specific dialogue before loading the clip. Other lines share one URL. */
+/** Resolve exercise-specific dialogue before loading the clip. Other lines share one file. */
 export function coachClipId(coach: CoachId, exercise: ExerciseId, line: LineId) {
   const specific = `${exercise}-${line}`;
   return Object.hasOwn(COACHES[coach].lines, specific) ? specific : line;
-}
-
-/**
- * The text and voice for one known line. The voice route only accepts these, so nobody can use
- * it to make the voice say other words.
- */
-export function coachLine(coachId: string, line: string): ({ text: string } & Pick<Coach, "voice" | "language" | "clonedVoiceEnv">) | undefined {
-  if (!isCoachId(coachId)) return undefined;
-  const coach: Coach = COACHES[coachId];
-  if (!Object.hasOwn(coach.lines, line)) return undefined;
-  return { text: coach.lines[line], voice: coach.voice, language: coach.language, clonedVoiceEnv: coach.clonedVoiceEnv };
 }
