@@ -2,7 +2,7 @@ import type { SessionStatus } from "@/lib/pose/session";
 
 /** What the screen says for each tracking state. */
 export const messages: Record<SessionStatus, string> = {
-  empty: "Step into the picture, side-on.",
+  empty: "Step into the picture.",
   choose: "Tap the person doing the exercise.",
   counting: "Counting. Keep your form.",
   turn: "Turn so the camera can see the joints this exercise needs.",

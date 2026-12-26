@@ -37,19 +37,32 @@ test("says the person is blocked when someone stands in front", () => {
 test("session: auto-chooses the only person and counts their reps", () => {
   let session = startSession(pushups);
   // Each position is held for a few frames, as in a real video (the points are smoothed).
-  [up, up, up, down, down, down, up, up, up].forEach((frame, i) => (session = stepSession(session, [frame], pushups, i * 100).session));
+  [up, up, up, down, down, down, up, up, up].forEach((frame, i) => (session = stepSession(session, [frame], pushups, i * 100, 1).session));
   assert.equal(session.exercise.count, 1);
 });
 
+test("session: a tall phone video and a wide one give the same count", () => {
+  // The same body, filmed in pictures of different shapes: MediaPipe squeezes x into 0 to 1.
+  const frames = [up, up, up, down, down, down, up, up, up];
+  for (const aspect of [9 / 16, 1, 16 / 9]) {
+    let session = startSession(pushups);
+    frames.forEach((frame, i) => {
+      const squeezed = frame.map((p) => ({ ...p, x: p.x / aspect }));
+      session = stepSession(session, [squeezed], pushups, i * 100, aspect).session;
+    });
+    assert.equal(session.exercise.count, 1, `aspect ${aspect}`);
+  }
+});
+
 test("session: asks to choose when two people are in the picture", () => {
-  assert.equal(stepSession(startSession(pushups), [left, right], pushups, 0).status, "choose");
-  assert.equal(stepSession(startSession(pushups), [], pushups, 0).status, "empty");
+  assert.equal(stepSession(startSession(pushups), [left, right], pushups, 0, 1).status, "choose");
+  assert.equal(stepSession(startSession(pushups), [], pushups, 0, 1).status, "empty");
 });
 
 test("session: a tap chooses a person and a missed tap changes nothing", () => {
   const chosen = chooseAt(startSession(pushups), [left, up], { x: 0.55, y: 0.6 }, pushups, 0);
   assert.ok(chosen);
-  assert.equal(stepSession(chosen, [left, up], pushups, 100).chosen, 1);
+  assert.equal(stepSession(chosen, [left, up], pushups, 100, 1).chosen, 1);
   assert.equal(chooseAt(startSession(pushups), [left, up], { x: 0.5, y: 0.05 }, pushups, 0), null);
 });
 

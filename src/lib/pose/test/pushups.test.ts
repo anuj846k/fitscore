@@ -40,6 +40,15 @@ test("push-ups: lying flat and wobbling is not a rep", () => {
   assert.equal(run(pushups, [flatA, flatB, flatA, flatB, flatA], { times: [0, 500, 1000, 1500, 2000] }).state.count, 0);
 });
 
+test("push-ups: straightening the arms on the floor does not complete a rep", () => {
+  const armsOut = pose({ Shoulder: [0.6, 0.67], Elbow: [0.67, 0.68], Wrist: [0.74, 0.69], Hip: [0.4, 0.67], Knee: [0.3, 0.67] });
+  const frames = [up, down, armsOut, down, armsOut, down];
+  const times = [0, 500, 1000, 1500, 2000, 2500];
+  assert.equal(run(pushups, frames, { times }).state.count, 0);
+  assert.equal(run(pushups, [...frames, up], { times: [...times, 3000] }).state.count, 1);
+  assert.equal(run(pushups, [armsOut, down, up]).state.count, 0);
+});
+
 test("push-ups: a half rep does not count and says to go lower", () => {
   const { state, events } = run(pushups, [up, half, up]);
   assert.equal(state.count, 0);
@@ -57,6 +66,46 @@ test("push-ups: sagging hips do not count", () => {
   const { state, types } = run(pushups, [up, sagging, up]);
   assert.equal(state.count, 0);
   assert.deepEqual(types, ["no-rep"]);
+});
+
+test("push-ups: hips left on the floor at the top do not count", () => {
+  // Flat and straight at the bottom, but only the chest comes up.
+  const chestUp = pose({ Shoulder: [0.6, 0.5], Elbow: [0.6, 0.6], Wrist: [0.6, 0.7], Hip: [0.42, 0.63], Knee: [0.3, 0.66] });
+  const { state, events } = run(pushups, [up, down, chestUp]);
+  assert.equal(state.count, 0);
+  assert.match(events[0].type === "no-rep" ? events[0].reason : "", /straight/);
+});
+
+// Standing and talking: the hands move up and down in front of the body.
+const armsDown = pose({ Shoulder: [0.5, 0.3], Elbow: [0.5, 0.4], Wrist: [0.5, 0.5], Hip: [0.5, 0.5], Knee: [0.5, 0.65] });
+const armsBent = pose({ Shoulder: [0.5, 0.3], Elbow: [0.5, 0.4], Wrist: [0.55, 0.33], Hip: [0.5, 0.5], Knee: [0.5, 0.65] });
+
+test("push-ups: standing and moving the arms is not a rep", () => {
+  const frames = [armsDown, armsBent, armsDown, armsBent, armsDown];
+  const { state, types } = run(pushups, frames, { times: frames.map((_, i) => i * 500) });
+  assert.equal(state.count, 0);
+  assert.deepEqual(types, frames.map(() => "warn"));
+});
+
+test("push-ups: standing up between sets keeps the count and does not add a rep", () => {
+  const frames = [up, down, up, down, armsDown, armsBent, armsDown, up, down, up];
+  const { state } = run(pushups, frames, { times: frames.map((_, i) => i * 500) });
+  assert.equal(state.count, 2);
+});
+
+test("push-ups: one wrong frame from the model does not lose or fail a rep", () => {
+  const shouldersBelowHands = pose({ Shoulder: [0.3, 0.72], Elbow: [0.4, 0.7], Wrist: [0.45, 0.7], Hip: [0.4, 0.76], Knee: [0.6, 0.6] });
+  const times = [0, 500, 533, 566, 1000];
+  assert.equal(run(pushups, [up, down, armsDown, down, up], { times }).state.count, 1);
+  assert.equal(run(pushups, [up, down, shouldersBelowHands, down, up], { times }).state.count, 1);
+  // The hips are misplaced at the very lowest point.
+  const hipsOff = pose({ Shoulder: [0.6, 0.66], Elbow: [0.52, 0.68], Wrist: [0.6, 0.7], Hip: [0.4, 0.78], Knee: [0.3, 0.7] });
+  assert.equal(run(pushups, [up, down, hipsOff, down, up], { times }).state.count, 1);
+});
+
+test("push-ups: walking the hands in to stand up is not a rep", () => {
+  const hipsHigh = pose({ Shoulder: [0.6, 0.5], Elbow: [0.6, 0.6], Wrist: [0.6, 0.7], Hip: [0.45, 0.35], Knee: [0.35, 0.52] });
+  assert.deepEqual(run(pushups, [up, down, hipsHigh]).types, []);
 });
 
 test("push-ups: a rep that starts at the bottom does not count", () => {

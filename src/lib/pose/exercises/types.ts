@@ -5,7 +5,7 @@ export type ExerciseEvent =
   | { type: "none" }
   | { type: "rep" }
   /** A try that did not count, or a hold that ended: the reason to show, and what the coach says. */
-  | { type: "no-rep"; reason: string; cue: CueId }
+  | { type: "no-rep"; reason: string; cue: CueId | null }
   /** A form problem while holding a position. It is sent on every frame while it lasts. */
   | { type: "warn"; reason: string; cue: CueId | null }
   /** The joints this exercise needs cannot be seen. */
@@ -36,7 +36,20 @@ export interface Counter<S> {
 export const none = { type: "none" } as const;
 export const notVisible = { type: "not-visible" } as const;
 
+/** Out of position for this long means the set has stopped. One wrong frame from the model does not. */
+export const OUT_MS = 200;
+
+/** The person is not in position for this exercise: nothing counts, and after OUT_MS a half-done rep is dropped. */
+export function outOfPosition<S extends { outSinceMs: number | null }>(state: S, nowMs: number, pause: Counter<S>["pause"], reason: string): Step<S> {
+  const outSinceMs = state.outSinceMs ?? nowMs;
+  const next = nowMs - outSinceMs >= OUT_MS ? pause(state, nowMs) : state;
+  return { state: { ...next, outSinceMs }, event: { type: "warn", reason, cue: null } };
+}
+
 export const formatSeconds = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
+
+/** "0:42 left", for exercises with a clock. */
+export const timeLeft = (startMs: number, durationMs: number, nowMs: number) => `${formatSeconds(durationMs - (nowMs - startMs) + 999)} left`;

@@ -20,6 +20,14 @@ export type Session<S> = { track: TrackState; exercise: S; smooth: Point[] | nul
  */
 export const SMOOTHING_MS = 30;
 
+/**
+ * MediaPipe gives x and y from 0 to 1, so a tall or wide picture bends every angle and length.
+ * This puts them in the same unit (the picture height). MediaPipe's depth (z) is only a guess and
+ * is too noisy for angles, so it is left out.
+ */
+const inProportion = (pose: Point[], aspect: number): Point[] =>
+  pose.map(({ x, y, visibility }) => ({ x: x * aspect, y, visibility }));
+
 function smoothen(previous: Point[] | null, next: Point[], dtMs: number): Point[] {
   if (!previous || dtMs <= 0) return next;
   const share = 1 - Math.exp(-dtMs / SMOOTHING_MS);
@@ -27,8 +35,7 @@ function smoothen(previous: Point[] | null, next: Point[], dtMs: number): Point[
   return next.map((p, i) => {
     const q = previous[i];
     if (!q) return p;
-    const z = p.z === undefined ? undefined : mixIn(q.z ?? p.z, p.z);
-    return { x: mixIn(q.x, p.x), y: mixIn(q.y, p.y), z, visibility: mixIn(q.visibility ?? 0, p.visibility ?? 0) };
+    return { x: mixIn(q.x, p.x), y: mixIn(q.y, p.y), visibility: mixIn(q.visibility ?? 0, p.visibility ?? 0) };
   });
 }
 
@@ -44,8 +51,11 @@ export const startSession = <S,>(counter: Counter<S>): Session<S> => ({ track: e
 
 const quiet = { event: { type: "none" } as const };
 
-/** One camera frame: find the chosen person, then let the exercise counter look at them. */
-export function stepSession<S>(session: Session<S>, poses: Point[][], counter: Counter<S>, nowMs: number): SessionFrame<S> {
+/**
+ * One camera frame: find the chosen person, then let the exercise counter look at them.
+ * `aspect` is the picture's width divided by its height.
+ */
+export function stepSession<S>(session: Session<S>, poses: Point[][], counter: Counter<S>, nowMs: number, aspect: number): SessionFrame<S> {
   let track = session.track;
 
   if (!track.center) {
@@ -72,7 +82,7 @@ export function stepSession<S>(session: Session<S>, poses: Point[][], counter: C
     };
   }
 
-  const smooth = smoothen(session.smooth, poses[found.index], nowMs - (session.smoothMs ?? nowMs));
+  const smooth = smoothen(session.smooth, inProportion(poses[found.index], aspect), nowMs - (session.smoothMs ?? nowMs));
   const step = counter.step(session.exercise, smooth, nowMs);
   return {
     session: { track: found.state, exercise: step.state, smooth, smoothMs: nowMs },

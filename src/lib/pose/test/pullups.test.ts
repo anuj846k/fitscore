@@ -29,9 +29,37 @@ test("pull-ups: two tops closer than a real rep count once", () => {
   assert.equal(state.count, 1);
 });
 
-test("pull-ups: frames with the hands below the shoulders are ignored", () => {
+// Standing on the floor: the body stays, only the hands move.
+const armsUp = pose({ Wrist: [0.5, 0.1], Elbow: [0.5, 0.2], Shoulder: [0.5, 0.3], Hip: [0.5, 0.6] }, { mouth: [0.55, 0.22] });
+const handsAtShoulders = pose({ Wrist: [0.5, 0.27], Elbow: [0.45, 0.4], Shoulder: [0.5, 0.3], Hip: [0.5, 0.6] }, { mouth: [0.55, 0.22] });
+const handsDown = pose({ Wrist: [0.5, 0.5], Elbow: [0.5, 0.4], Shoulder: [0.5, 0.3], Hip: [0.5, 0.6] }, { mouth: [0.55, 0.22] });
+
+test("pull-ups: raising and lowering the arms is not a pull-up", () => {
+  const cycle = [armsUp, armsUp, ...Array.from({ length: 20 }, () => handsAtShoulders)];
+  assert.deepEqual(run(pullups, [...cycle, ...cycle, ...cycle]).types, []);
+});
+
+test("pull-ups: talking with the hands after a set keeps the count", () => {
+  const frames = [hang, top, hang, ...Array.from({ length: 10 }, () => handsDown), ...Array.from({ length: 20 }, () => handsAtShoulders)];
+  assert.equal(run(pullups, frames).state.count, 1);
+});
+
+test("pull-ups: pulling the chest up to the bar is still a pull-up", () => {
+  const chestToBar = pose({ Wrist: [0.5, 0.1], Elbow: [0.42, 0.16], Shoulder: [0.5, 0.09], Hip: [0.5, 0.39] }, { mouth: [0.55, 0.02] });
+  const frames = [hang, top, chestToBar, chestToBar, chestToBar, chestToBar, top, hang, top];
+  const { state, types } = run(pullups, frames, { times: frames.map((_, i) => i * 200) });
+  assert.equal(state.count, 2);
+  assert.deepEqual(types, ["rep", "rep"]);
+});
+
+test("pull-ups: one wrong frame from the model does not lose a rep", () => {
+  assert.equal(run(pullups, [hang, handsDown, middle, top], { times: [0, 33, 500, 1000] }).state.count, 1);
+});
+
+test("pull-ups: hands below the shoulders asks for a hang", () => {
   const wrong = pose({ Wrist: [0.5, 0.5], Elbow: [0.5, 0.4], Shoulder: [0.5, 0.3], Hip: [0.5, 0.6] }, { mouth: [0.55, 0.25] });
-  assert.deepEqual(run(pullups, [wrong]).types, ["not-visible"]);
+  const { events } = run(pullups, [wrong]);
+  assert.match(events[0].type === "warn" ? events[0].reason : "", /Hang from the bar/);
 });
 
 test("pull-ups: holding at the top counts once", () => {

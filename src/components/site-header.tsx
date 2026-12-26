@@ -6,6 +6,7 @@ const links = [
   { href: "#how", label: "How it works" },
   { href: "#features", label: "Features" },
   { href: "#free", label: "Pick a day" },
+  { href: "/scoring", label: "Scoring" },
 ];
 
 export function SiteHeader() {
@@ -17,13 +18,13 @@ export function SiteHeader() {
         </a>
         <nav aria-label="Main" className="flex items-center gap-1">
           {links.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="hidden min-h-11 items-center rounded-full px-3 text-sm text-muted transition-colors hover:text-text md:inline-flex first:inline-flex"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
           <Link
             href="/start"

@@ -1,5 +1,5 @@
 import type { ExerciseEvent } from "../pose/exercises/types.ts";
-import { COUNT_EVERY, HOLD_EVERY, type CueId, type LineId } from "./lines.ts";
+import { COUNT_EVERY, HOLD_EVERY, LAST_COUNT, LAST_HOLD, USTAD_COUNT_EVERY, type CueId, type LineId } from "./lines.ts";
 
 /** A status must last this long before it is shown, so one bad camera frame does not change the text. */
 export const SETTLE_MS = 700;
@@ -39,6 +39,8 @@ export type CoachInput = {
   unit: "reps" | "seconds";
   /** True while the coach is already talking. */
   speaking: boolean;
+  countEvery?: number;
+  lastCount?: number;
 };
 
 /** Puts a correction on the screen now, long enough to read. */
@@ -69,18 +71,19 @@ function showText(state: CoachState, { event, status }: CoachInput, nowMs: numbe
 /** One camera frame: the text to show, and the line to say now, or null to stay quiet. */
 export function stepCoach(before: CoachState, input: CoachInput, nowMs: number): { state: CoachState; say: LineId | null } {
   const state = showText(before, input, nowMs);
-  const { event, score, unit, speaking } = input;
+  const { event, score, unit, speaking, countEvery = COUNT_EVERY, lastCount = LAST_COUNT } = input;
 
   if (event.type === "done") return { state, say: "time-up" };
-  // Old news is worse than silence: nothing waits in a queue behind the current line.
-  if (speaking) return { state, say: null };
-
-  const every = unit === "seconds" ? HOLD_EVERY : COUNT_EVERY;
-  if (score > 0 && score % every === 0) {
+  const every = unit === "seconds" ? HOLD_EVERY : countEvery;
+  const last = unit === "seconds" ? LAST_HOLD : lastCount;
+  // A fresh Ustad Ji rep count can interrupt the previous joke in a fast set.
+  const urgentCount = unit === "reps" && countEvery === USTAD_COUNT_EVERY;
+  if ((!speaking || urgentCount) && score > 0 && score <= last && score % every === 0) {
     const milestone: LineId = unit === "seconds" ? `hold-${score}` : `count-${score}`;
     if (milestone !== state.lastMilestone) return { state: { ...state, lastMilestone: milestone }, say: milestone };
   }
 
+  if (speaking) return { state, say: null };
   if (event.type !== "no-rep" && event.type !== "warn") return { state, say: null };
   const { cue } = event;
   const onScreen = event.type === "no-rep" || state.text === event.reason;

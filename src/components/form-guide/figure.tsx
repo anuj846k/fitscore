@@ -7,12 +7,12 @@ type FigureProps = {
   /** Rotation of the hand and foot ovals, in degrees. */
   handTurn?: number;
   footTurn?: number;
-  /** Draws the far leg too, slightly behind (useful when the legs are apart). */
-  farLeg?: boolean;
+  /** The far leg, when it is not in the same place as the near one. */
+  farLeg?: Pick<Pose, "knee" | "ankle">;
 };
 
 /** A hand-drawn stick figure facing right, in the style of the B1 stickman videos. */
-export function Figure({ pose, strain, handTurn = 0, footTurn = 0, farLeg = false }: FigureProps) {
+export function Figure({ pose, strain, handTurn = 0, footTurn = 0, farLeg }: FigureProps) {
   const { head, shoulder, elbow, wrist, hip, knee, ankle } = pose;
   const far = (p: XY): XY => [p[0] - 4, p[1] - 1];
   const neck = toward(head, shoulder, 12);
@@ -22,7 +22,12 @@ export function Figure({ pose, strain, handTurn = 0, footTurn = 0, farLeg = fals
     <g stroke={INK} strokeLinecap="round" strokeLinejoin="round" fill="none">
       <g opacity="0.35" strokeWidth="2.4">
         <polyline points={points(far(shoulder), far(elbow), far(wrist))} />
-        {farLeg && <polyline points={points(far(hip), far(knee), far(ankle))} />}
+        {farLeg && (
+          <>
+            <polyline points={points(far(hip), far(farLeg.knee), far(farLeg.ankle))} />
+            <ellipse cx={farLeg.ankle[0] - 1} cy={farLeg.ankle[1] - 1} rx="6" ry="2.6" fill={INK} stroke="none" />
+          </>
+        )}
       </g>
 
       <g strokeWidth="2.8">
@@ -69,7 +74,8 @@ export function Floor({ from, to }: { from: number; to: number }) {
 export function Note({ x, y, children, color = INK, opacity = 1, size = 16 }: { x: number; y: number; children: string; color?: string; opacity?: number; size?: number }) {
   return (
     <text x={x} y={y} fontFamily="var(--font-hand)" fontSize={size} fill={color} opacity={opacity}>
-      {children}
+      {/* Safari cuts the last handwritten letter without some room after it. */}
+      {`${children}\u00a0`}
     </text>
   );
 }

@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import type { NextConfig } from "next";
+import { USTAD_LINES } from "./src/lib/coach/ustad.ts";
 
 const securityHeaders = [
   // The camera is only used by this site's own pages; nothing else is needed.
@@ -9,6 +11,14 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Change the clip URLs when the voice or script changes. Keep the voice ID on the server.
+  env: {
+    NEXT_PUBLIC_USTAD_VOICE_VERSION: createHash("sha256")
+      .update(process.env.SARVAM_USTAD_VOICE_ID?.trim() || "ratan_hi_sports")
+      .update(JSON.stringify(USTAD_LINES))
+      .digest("hex")
+      .slice(0, 12),
+  },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

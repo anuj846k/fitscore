@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isCoachId, type CoachId } from "@/lib/coach/coaches";
-import { linesFor, type LineId } from "@/lib/coach/lines";
+import { coachClipId, isCoachId, type CoachId } from "@/lib/coach/coaches";
+import { COUNT_EVERY, countsFor, USTAD_COUNT_EVERY, linesFor, type LineId } from "@/lib/coach/lines";
 import type { ExerciseId } from "@/lib/pose/exercises";
 
 export type CoachChoice = CoachId | "off";
@@ -42,11 +42,12 @@ export function useCoachVoice(id: ExerciseId) {
       loadRef.current?.abort();
       const { signal } = (loadRef.current = new AbortController());
       setFailed(false);
-      for (const line of linesFor(id)) {
-        const key = `${coach}/${line}`;
+      const version = coach === "ustad" ? `?v=${process.env.NEXT_PUBLIC_USTAD_VOICE_VERSION}` : "";
+      for (const line of linesFor(id, coach === "ustad" ? USTAD_COUNT_EVERY : COUNT_EVERY)) {
+        const key = `${coach}/${coachClipId(coach, id, line)}`;
         if (clipsRef.current.has(key)) continue;
         try {
-          const res = await fetch(`/api/voice/${key}`, { signal });
+          const res = await fetch(`/api/voice/${key}${version}`, { signal });
           if (!res.ok) throw new Error(`Voice ${res.status}`);
           clipsRef.current.set(key, await audio.decodeAudioData(await res.arrayBuffer()));
         } catch {
@@ -92,8 +93,9 @@ export function useCoachVoice(id: ExerciseId) {
     (line: LineId) => {
       const audio = audioRef.current;
       const coach = choiceRef.current;
-      const clip = clipsRef.current.get(`${coach}/${line}`);
-      if (coach === "off" || !audio || !clip) return;
+      if (coach === "off" || !audio) return;
+      const clip = clipsRef.current.get(`${coach}/${coachClipId(coach, id, line)}`);
+      if (!clip) return;
       hush();
       const source = new AudioBufferSourceNode(audio, { buffer: clip });
       source.onended = () => {
@@ -103,7 +105,7 @@ export function useCoachVoice(id: ExerciseId) {
       source.start();
       playingRef.current = source;
     },
-    [hush],
+    [hush, id],
   );
 
   const tick = useCallback(() => {
@@ -130,5 +132,7 @@ export function useCoachVoice(id: ExerciseId) {
     [],
   );
 
-  return { choice, failed, start, choose, say, tick, isSpeaking };
+  const counts = useCallback(() => countsFor(id, choiceRef.current === "ustad" ? USTAD_COUNT_EVERY : COUNT_EVERY), [id]);
+
+  return { choice, failed, start, choose, say, tick, isSpeaking, counts };
 }
