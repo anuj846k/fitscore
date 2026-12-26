@@ -1,9 +1,20 @@
-import { angleAt, bestSide } from "../geometry.ts";
-import { formatSeconds, none, notVisible, type Counter, type Step } from "./types.ts";
+import { angleAt, bestSide, distance, tiltFromFloor } from "../geometry.ts";
+import { none, notVisible, outOfPosition, timeLeft, type Counter, type Step } from "./types.ts";
 
 /** Knees and hips must open this far to count as standing up fully. */
 export const STAND_KNEE = 160;
 export const STAND_HIP = 155;
+/**
+ * From the front, the knee angle hides how deep a squat is. So the bottom also counts when the
+ * hips come down to this height above the knees (part of the shin length): thighs about level.
+ */
+export const LEVEL_THIGH = 0.3;
+/**
+ * The feet must be on the floor under the body: the shins and the whole body are closer to
+ * upright than this. Lying, kneeling and push-ups bend and straighten the knees too.
+ */
+export const MIN_SHIN_TILT = 40;
+export const MIN_BODY_TILT = 60;
 
 type Options = {
   /** Knee angle at the bottom of a squat. */
@@ -28,6 +39,8 @@ export type SitStandState = {
   done: boolean;
   /** Lowest knee angle while going down, to spot a half squat. */
   lowest: number;
+  /** When the person was first seen off their feet, or null while they are on them. */
+  outSinceMs: number | null;
 };
 
 const JOINTS = ["Shoulder", "Hip", "Knee", "Ankle"] as const;
@@ -39,8 +52,11 @@ const JOINTS = ["Shoulder", "Hip", "Knee", "Ankle"] as const;
 export function sitStandCounter(o: Options): Counter<SitStandState> {
   const finish = (state: SitStandState): Step<SitStandState> => ({ state: { ...state, done: true }, event: { type: "done" } });
 
+  // A rep that was interrupted does not count; the clock keeps running.
+  const pause = (state: SitStandState): SitStandState => (state.done ? state : { ...state, phase: "unknown", lowest: 180 });
+
   return {
-    start: { count: 0, phase: "unknown", startMs: null, done: false, lowest: 180 },
+    start: { count: 0, phase: "unknown", startMs: null, done: false, lowest: 180, outSinceMs: null },
 
     step(state, pose, nowMs) {
       if (state.done) return { state, event: none };
@@ -52,13 +68,20 @@ export function sitStandCounter(o: Options): Counter<SitStandState> {
 
       const knee = angleAt(side.Hip, side.Knee, side.Ankle);
       const standing = knee >= STAND_KNEE && angleAt(side.Shoulder, side.Hip, side.Knee) >= STAND_HIP;
-      const low = knee <= o.lowKnee;
-      const s: SitStandState = { ...state };
+      const thigh = (side.Knee.y - side.Hip.y) / (distance(side.Knee, side.Ankle) || 1);
+      const low = knee <= o.lowKnee || thigh <= LEVEL_THIGH;
+      const onFeet =
+        side.Ankle.y > side.Knee.y &&
+        tiltFromFloor(side.Knee, side.Ankle) >= MIN_SHIN_TILT &&
+        tiltFromFloor(side.Shoulder, side.Ankle) >= MIN_BODY_TILT;
+      if (!onFeet) return outOfPosition(state, nowMs, pause, "Stand up, side-on.");
+      const s: SitStandState = { ...state, outSinceMs: null };
       const begin = state.startMs ?? nowMs;
 
       switch (s.phase) {
         case "unknown":
-          return { state: { ...s, phase: low ? "low" : standing ? "high" : "unknown" }, event: none };
+          // A rep starts from standing. Getting up from the floor also passes through the bottom.
+          return { state: { ...s, phase: standing ? "high" : "unknown" }, event: none };
 
         case "high":
           // Going down can also reach the bottom between two frames.
@@ -77,7 +100,7 @@ export function sitStandCounter(o: Options): Counter<SitStandState> {
           return { state: { ...s, lowest: Math.min(s.lowest, knee) }, event: none };
 
         case "low":
-          if (knee <= o.lowKnee + 10) return { state: s, event: none };
+          if (knee <= o.lowKnee + 10 || thigh <= LEVEL_THIGH + 0.1) return { state: s, event: none };
           // A fast stand can go from the bottom to standing between two frames, so check now.
           s.phase = "rising";
           s.startMs = begin;
@@ -89,13 +112,12 @@ export function sitStandCounter(o: Options): Counter<SitStandState> {
       }
     },
 
-    // A rep that was interrupted does not count; the clock keeps running.
-    pause: (state) => (state.done ? state : { ...state, phase: "unknown", lowest: 180 }),
+    pause,
     score: (state) => state.count,
     detail(state, nowMs) {
       if (state.done) return "Time is up.";
       if (state.startMs === null) return `The ${o.durationMs / 1000} seconds start when you first ${o.startOn === "rise" ? "stand up" : "move"}.`;
-      return `${formatSeconds(o.durationMs - (nowMs - state.startMs) + 999)} left`;
+      return timeLeft(state.startMs, o.durationMs, nowMs);
     },
   };
 }

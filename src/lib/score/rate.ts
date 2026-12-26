@@ -15,18 +15,36 @@ export type Rated = {
   next: { value: number; rating: Rating } | null;
 };
 
+/** The results where each step of 20 points starts: 0 points, Fair, Good, Very good, Excellent, and 100 points. */
+function pointEdges({ limits: [excellent, veryGood, good, fair], lowerIsBetter }: Levels): number[] {
+  // Negative for times, where a smaller number is better.
+  const span = excellent - fair;
+  return [lowerIsBetter ? fair - span : 0, fair, good, veryGood, excellent, excellent + span / 2];
+}
+
+/** The result, in whole reps or seconds, that gives about this many points. */
+export function resultFor(points: number, levels: Levels): number {
+  const edges = pointEdges(levels);
+  const band = Math.min(4, Math.floor(points / 20));
+  return Math.round(edges[band] + (edges[band + 1] - edges[band]) * (points / 20 - band));
+}
+
+/** The easiest result that gives all 100 points. */
+export function fullScoreResult(levels: Levels): number {
+  const easier = levels.lowerIsBetter ? 1 : -1;
+  let value = resultFor(MAX_POINTS, levels);
+  while (rate(value + easier, levels).points === MAX_POINTS) value += easier;
+  return value;
+}
+
 /**
  * Turns a result into a rating and points. Inside each rating the points rise smoothly,
  * so one more rep always helps. No reps is 0; the top (100) is half a rating step past Excellent.
  */
 export function rate(value: number, levels: Levels): Rated {
   const sign = levels.lowerIsBetter ? -1 : 1;
-  const [excellent, veryGood, good, fair] = levels.limits.map((x) => x * sign);
+  const edges = pointEdges(levels).map((x) => x * sign);
   const v = value * sign;
-  const span = excellent - fair;
-  const floor = levels.lowerIsBetter ? fair - span : 0;
-  const top = excellent + span / 2;
-  const edges = [floor, fair, good, veryGood, excellent, top];
 
   let band = 0;
   while (band < 4 && v >= edges[band + 1]) band++;

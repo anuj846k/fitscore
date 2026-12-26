@@ -1,5 +1,5 @@
 import type { CueId } from "../../coach/lines.ts";
-import { belowLine, bestSide, distance, tiltFromFloor } from "../geometry.ts";
+import { angleAt, belowLine, bestSide, distance, tiltFromFloor } from "../geometry.ts";
 import { formatSeconds, none, notVisible, type Counter, type ExerciseEvent } from "./types.ts";
 
 /** The body must be close to flat; a standing person is not planking. */
@@ -12,6 +12,8 @@ export const MIN_LIFT = 0.1;
  */
 export const MAX_SAG = 0.06;
 export const MAX_PIKE = 0.09;
+/** The knees must be this straight. Resting on the knees bends them to about 140°. */
+export const MIN_KNEE = 150;
 /** Short wobbles are forgiven. After this long out of position, the hold ends. */
 export const GRACE_MS = 1000;
 
@@ -23,7 +25,7 @@ export type PlankState = {
   bestMs: number;
 };
 
-const JOINTS = ["Shoulder", "Elbow", "Hip", "Ankle"] as const;
+const JOINTS = ["Shoulder", "Elbow", "Hip", "Knee", "Ankle"] as const;
 
 function heldMs(state: PlankState, nowMs: number) {
   if (!state.holding) return 0;
@@ -60,6 +62,9 @@ export const plank: Counter<PlankState> = {
 
     if (tilt > MAX_TILT || lift < MIN_LIFT) {
       return breakForm(state, nowMs, "Get into the plank: up on your forearms and toes, body flat.");
+    }
+    if (angleAt(side.Hip, side.Knee, side.Ankle) < MIN_KNEE) {
+      return breakForm(state, nowMs, "Knees off the floor: straighten your legs.");
     }
     if (hips > MAX_SAG) return breakForm(state, nowMs, "Hips too low: lift them.", "lift-hips");
     if (hips < -MAX_PIKE) return breakForm(state, nowMs, "Hips too high: lower them.", "lower-hips");

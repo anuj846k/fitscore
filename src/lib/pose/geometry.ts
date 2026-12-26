@@ -1,8 +1,5 @@
-/**
- * One body point from MediaPipe. In the picture, x and y run from 0 to 1. The 3D "world" points
- * are in metres around the hips and also have z (towards the camera); y points down in both.
- */
-export type Point = { x: number; y: number; z?: number; visibility?: number };
+/** One body point. y points down. MediaPipe gives x and y from 0 to 1, whatever the shape of the picture. */
+export type Point = { x: number; y: number; visibility?: number };
 
 export type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
@@ -27,16 +24,13 @@ export const LM = {
 
 /** The angle at point b, in degrees, between the lines b-a and b-c. */
 export function angleAt(a: Point, b: Point, c: Point): number {
-  // With 3D points the angle is the real one, from any camera angle.
   const abx = a.x - b.x;
   const aby = a.y - b.y;
-  const abz = (a.z ?? 0) - (b.z ?? 0);
   const cbx = c.x - b.x;
   const cby = c.y - b.y;
-  const cbz = (c.z ?? 0) - (b.z ?? 0);
-  const lengths = Math.hypot(abx, aby, abz) * Math.hypot(cbx, cby, cbz);
+  const lengths = Math.hypot(abx, aby) * Math.hypot(cbx, cby);
   if (lengths === 0) return 0;
-  const cos = Math.min(1, Math.max(-1, (abx * cbx + aby * cby + abz * cbz) / lengths));
+  const cos = Math.min(1, Math.max(-1, (abx * cbx + aby * cby) / lengths));
   return (Math.acos(cos) * 180) / Math.PI;
 }
 
@@ -82,7 +76,7 @@ export function coverage(a: Box, b: Box): number {
   return overlap / area;
 }
 
-export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0));
+export const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 export type Joint = "Shoulder" | "Elbow" | "Wrist" | "Hip" | "Knee" | "Ankle";
 
@@ -102,15 +96,14 @@ export function bestSide<J extends Joint>(pose: Point[], joints: readonly J[], m
 
 /** Degrees between the line a-b and the floor: 0 is flat, 90 is upright. */
 export function tiltFromFloor(a: Point, b: Point): number {
-  const across = Math.hypot(b.x - a.x, (b.z ?? 0) - (a.z ?? 0));
-  return (Math.atan2(Math.abs(b.y - a.y), across) * 180) / Math.PI;
+  return (Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x)) * 180) / Math.PI;
 }
 
-/** Positive when p is below the line a-b (y grows downwards). Works in 2D and 3D. */
+/** Positive when p is below the line a-b (y grows downwards). */
 export function belowLine(a: Point, b: Point, p: Point): number {
-  const d = { x: b.x - a.x, y: b.y - a.y, z: (b.z ?? 0) - (a.z ?? 0) };
-  const len2 = d.x * d.x + d.y * d.y + d.z * d.z;
+  const d = { x: b.x - a.x, y: b.y - a.y };
+  const len2 = d.x * d.x + d.y * d.y;
   if (len2 === 0) return 0;
-  const t = ((p.x - a.x) * d.x + (p.y - a.y) * d.y + ((p.z ?? 0) - (a.z ?? 0)) * d.z) / len2;
+  const t = ((p.x - a.x) * d.x + (p.y - a.y) * d.y) / len2;
   return p.y - (a.y + t * d.y);
 }

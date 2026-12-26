@@ -1,10 +1,11 @@
+import { highKnees } from "./high-knees.ts";
 import { plank } from "./plank.ts";
 import { pullups } from "./pullups.ts";
 import { pushups } from "./pushups.ts";
 import { squats } from "./squats.ts";
 import type { Counter } from "./types.ts";
 
-export type ExerciseId = "pushups" | "squats" | "plank" | "pullups";
+export type ExerciseId = "pushups" | "squats" | "highknees" | "plank" | "pullups";
 
 export type ExerciseInfo = {
   id: ExerciseId;
@@ -53,6 +54,21 @@ export const EXERCISES: Record<ExerciseId, ExerciseInfo> = {
       "The 60 seconds start when you come up from your first squat.",
     ],
     counter: erase(squats),
+  },
+  highknees: {
+    id: "highknees",
+    name: "High knees",
+    unit: "reps",
+    summary: "As many knee lifts as you can in 2 minutes. Heart and lung fitness.",
+    setup: "Put the phone about 2 metres away and turn to face it, so it sees you from head to feet.",
+    turn: "Turn to face the phone, so it can see both knees.",
+    cues: [
+      "Stand tall and face the phone.",
+      "Lift one knee to hip height, then the other.",
+      "March or run on the spot, as fast as you can.",
+      "The 2 minutes start with your first lift.",
+    ],
+    counter: erase(highKnees),
   },
   plank: {
     id: "plank",

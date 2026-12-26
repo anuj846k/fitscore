@@ -25,6 +25,14 @@ test("the round and results are saved in the browser", async () => {
   assert.deepEqual(JSON.parse(storage.data.get("fitscore:v1")!).results.pushups, result);
 });
 
+test("a saved result of an exercise that was removed is left out", async () => {
+  const storage = memoryStorage();
+  const results = { pushups: result, cardio: { metric: "row", value: 112, method: "typed" } };
+  storage.data.set("fitscore:v1", JSON.stringify({ profile, plan: "gym", results, history: [] }));
+  const store = await storeWith(storage, "removed");
+  assert.deepEqual(store.readSaved().results, { pushups: result });
+});
+
 test("when storage is blocked, the round is kept for the visit", async () => {
   const blocked = () => {
     throw new DOMException("blocked", "SecurityError");

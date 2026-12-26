@@ -2,7 +2,7 @@ import { levelsFor, type Metric, type Sex } from "./levels.ts";
 import { rate, type Rated } from "./rate.ts";
 
 export type PlanId = "home" | "gym";
-export type StepId = "pushups" | "squats" | "pullups" | "cardio" | "plank";
+export type StepId = "pushups" | "squats" | "highknees" | "pullups" | "cardio" | "plank";
 
 export type Plan = {
   id: PlanId;
@@ -18,23 +18,23 @@ export const PLANS: Record<PlanId, Plan> = {
   home: {
     id: "home",
     name: "Home",
-    minutes: "About 6 minutes",
+    minutes: "About 9 minutes",
     needs: "Only your phone and some floor space.",
-    steps: ["pushups", "squats", "plank"],
-    scored: ["pushups", "squats", "plank"],
+    steps: ["pushups", "squats", "highknees", "plank"],
+    scored: ["pushups", "squats", "highknees", "plank"],
   },
   gym: {
     id: "gym",
     name: "Gym",
     minutes: "About 20 minutes",
-    needs: "A pull-up bar and a treadmill or rowing machine.",
+    needs: "A pull-up bar and a treadmill.",
     steps: ["pushups", "squats", "pullups", "cardio", "plank"],
     scored: ["pushups", "squats", "pullups", "cardio", "plank"],
   },
 };
 
 export type Result = {
-  /** Which chart the value is rated on. Cardio is a run or a row. */
+  /** Which chart the value is rated on. Cardio is a run. */
   metric: Metric;
   /** Reps, or seconds. */
   value: number;
@@ -75,6 +75,7 @@ const TYPES: Partial<Record<StepId, string>> = {
   squats: "The Piston",
   pullups: "The Climber",
   plank: "The Rock",
+  highknees: "The Engine",
   cardio: "The Engine",
 };
 

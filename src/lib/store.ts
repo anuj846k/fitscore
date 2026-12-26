@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { MAX_AGE, MIN_AGE } from "./score/levels.ts";
+import { MAX_AGE, METRICS, MIN_AGE } from "./score/levels.ts";
 import { PLANS, type PlanId, type Profile, type Result, type StepId } from "./score/plans.ts";
 
 /** Everything is kept on this device only. Nothing is sent to a server. */
@@ -23,6 +23,10 @@ function isProfile(p: unknown): p is Profile {
   return !!x && Number.isInteger(x.age) && x.age >= MIN_AGE && x.age <= MAX_AGE && (x.sex === "man" || x.sex === "woman");
 }
 
+/** Leaves out results of exercises that are no longer in FitScore, such as rowing: there is no chart to rate them on. */
+const knownResults = (results: Saved["results"]): Saved["results"] =>
+  Object.fromEntries(Object.entries(results).filter(([, r]) => METRICS.includes(r?.metric)));
+
 /** Reads and checks the saved data; anything broken or from an old version is ignored. */
 function parse(raw: string | null): Saved {
   if (!raw) return EMPTY;
@@ -31,7 +35,7 @@ function parse(raw: string | null): Saved {
     return {
       profile: isProfile(data.profile) ? data.profile : null,
       plan: data.plan && data.plan in PLANS ? data.plan : null,
-      results: data.results && typeof data.results === "object" ? data.results : {},
+      results: data.results && typeof data.results === "object" ? knownResults(data.results) : {},
       // Scores from before the 0-100 scale (300-850) would make "since last time" wrong, so they are dropped.
       history: Array.isArray(data.history) ? data.history.filter((h) => typeof h?.score === "number" && h.score <= 100) : [],
     };
