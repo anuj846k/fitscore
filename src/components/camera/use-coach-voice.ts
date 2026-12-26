@@ -19,9 +19,9 @@ function readChoice(): CoachChoice {
 }
 
 /**
- * Plays the coach: a soft tick for every rep, and short Sarvam voice lines in the chosen coach's
- * voice. The lines are loaded when the camera starts, so each one plays at once. A line that is
- * not loaded yet is skipped.
+ * Plays the coach: a soft tick for every rep, and short lines in the chosen coach's voice. The
+ * lines were recorded once with Sarvam (scripts/make-coach-audio.mjs). They are loaded when the
+ * camera starts, so each one plays at once. A line that is not loaded yet is skipped.
  */
 export function useCoachVoice(id: ExerciseId) {
   const audioRef = useRef<AudioContext | null>(null);
@@ -42,12 +42,11 @@ export function useCoachVoice(id: ExerciseId) {
       loadRef.current?.abort();
       const { signal } = (loadRef.current = new AbortController());
       setFailed(false);
-      const version = coach === "ustad" ? `?v=${process.env.NEXT_PUBLIC_USTAD_VOICE_VERSION}` : "";
       for (const line of linesFor(id, coach === "ustad" ? USTAD_COUNT_EVERY : COUNT_EVERY)) {
         const key = `${coach}/${coachClipId(coach, id, line)}`;
         if (clipsRef.current.has(key)) continue;
         try {
-          const res = await fetch(`/api/voice/${key}${version}`, { signal });
+          const res = await fetch(`/audio/coach/${key}.mp3`, { signal });
           if (!res.ok) throw new Error(`Voice ${res.status}`);
           clipsRef.current.set(key, await audio.decodeAudioData(await res.arrayBuffer()));
         } catch {

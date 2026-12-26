@@ -1,4 +1,4 @@
-/** Turns text into speech with Sarvam. Server only: it reads the API key. */
+/** Turns text into speech with Sarvam. Only for the scripts that record voices: it reads the API key. */
 export const MODEL = "bulbul:v4-flash";
 export const VOICE = "sunny_en_social";
 
