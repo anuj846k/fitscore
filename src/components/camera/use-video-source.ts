@@ -3,10 +3,26 @@
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { loadPoseModel, preloadPoseModel } from "@/components/camera/load-pose-model";
+import { nextLens, zoomSteps, type Facing, type ZoomCapabilities } from "@/lib/camera/lenses";
 
-export type Facing = "environment" | "user";
 export type Phase = "idle" | "loading" | "running" | "error";
 export type Source = "camera" | "file";
+export type VideoSource = ReturnType<typeof useVideoSource>;
+
+/** What the open camera can do: the zoom buttons, the zoom now, and another lens on the same side. */
+type Lens = { steps: number[]; zoom: number; next: string | null };
+const noLens: Lens = { steps: [], zoom: 1, next: null };
+
+async function readLens(track: MediaStreamTrack, facing: Facing): Promise<Lens> {
+  const steps = zoomSteps((track.getCapabilities?.() ?? {}) as ZoomCapabilities);
+  const { zoom = 1, deviceId } = track.getSettings();
+  // With a zoom below 1x, the wide lens is one of the zoom buttons.
+  const next = steps[0] < 1 ? null : nextLens(await navigator.mediaDevices.enumerateDevices(), deviceId, facing);
+  return { steps, zoom, next };
+}
+
+/** Phones film in 4:3. In 16:9 they cut off a part, and less of the body fits. Laptop cameras are 16:9. */
+const pictureSize = () => ({ width: { ideal: 1280 }, height: { ideal: matchMedia("(pointer: coarse)").matches ? 960 : 720 } });
 
 /**
  * Runs the <video> from the live camera or from a recorded file, and loads the pose model.
@@ -22,6 +38,7 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
   const [facing, setFacing] = useState<Facing>("user");
   const [source, setSource] = useState<Source>("camera");
   const [ratio, setRatio] = useState(16 / 9);
+  const [lens, setLens] = useState(noLens);
   const [ended, setEnded] = useState(false);
 
   useEffect(preloadPoseModel, []);
@@ -33,6 +50,12 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
     fileUrlRef.current = null;
   }, []);
 
+  /** Reads the shape of the picture. It changes when the phone is turned. */
+  const measure = useCallback(() => {
+    const video = videoRef.current;
+    if (video) setRatio(video.videoWidth / video.videoHeight || 16 / 9);
+  }, [videoRef]);
+
   const begin = useCallback(
     async (attach: (video: HTMLVideoElement) => Promise<void>, kind: Source, failure: (e: unknown) => string) => {
       setPhase("loading");
@@ -40,10 +63,11 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
       try {
         modelRef.current = await loadPoseModel();
         release();
+        setLens(noLens);
         const video = videoRef.current!;
         await attach(video);
         await video.play();
-        setRatio(video.videoWidth / video.videoHeight || 16 / 9);
+        measure();
         setSource(kind);
         setEnded(false);
         onRestart();
@@ -53,22 +77,24 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
         setPhase("error");
       }
     },
-    [onRestart, release, videoRef],
+    [measure, onRestart, release, videoRef],
   );
 
   const startCamera = useCallback(
-    (which: Facing) =>
+    (which: Facing, lensId?: string) =>
       begin(
         async (video) => {
           if (!navigator.mediaDevices?.getUserMedia) throw new Error("no-camera-api");
           const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: which, width: { ideal: 1280 }, height: { ideal: 720 } },
+            video: { ...(lensId ? { deviceId: { exact: lensId } } : { facingMode: which }), ...pictureSize() },
             audio: false,
           });
           streamRef.current = stream;
           video.removeAttribute("src");
           video.srcObject = stream;
           setFacing(which);
+          // The camera also works without these extra options, so an error here only hides them.
+          readLens(stream.getVideoTracks()[0], which).then(setLens, () => {});
         },
         "camera",
         (e) => {
@@ -100,6 +126,11 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
     [begin],
   );
 
+  const zoomTo = useCallback(async (zoom: number) => {
+    await streamRef.current?.getVideoTracks()[0]?.applyConstraints({ advanced: [{ zoom } as MediaTrackConstraintSet] });
+    setLens((now) => ({ ...now, zoom }));
+  }, []);
+
   const playAgain = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -130,10 +161,13 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
     facing,
     source,
     ratio,
+    lens,
     ended,
     mirrored: source === "camera" && facing === "user",
     startCamera,
     startFile,
+    zoomTo,
+    measure,
     playAgain,
   };
 }

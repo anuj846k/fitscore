@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pushups } from "../exercises/pushups.ts";
-import { chooseAt, startSession, stepSession } from "../session.ts";
+import { chooseAt, reframeSession, startSession, stepSession } from "../session.ts";
 import { emptyTrack, follow, LOST_AFTER_FRAMES, pickAt, startTrack } from "../tracker.ts";
 import { pose } from "./fixtures.ts";
 
@@ -68,4 +68,16 @@ test("session: a tap chooses a person and a missed tap changes nothing", () => {
 
 test("session: a new exercise starts with nobody chosen", () => {
   assert.deepEqual(startSession(pushups).track, emptyTrack);
+});
+
+test("session: turning the phone keeps the count, and the next rep still counts", () => {
+  const reps = [up, up, up, down, down, down, up, up, up];
+  // After the turn the same body is half as large, in another part of the picture.
+  const small = reps.map((frame) => frame.map((p) => ({ ...p, x: p.x / 2, y: p.y / 2 })));
+  let session = startSession(pushups);
+  reps.forEach((frame, i) => (session = stepSession(session, [frame], pushups, i * 100, 1).session));
+  session = reframeSession(session, pushups, 900);
+  assert.equal(session.exercise.count, 1);
+  small.forEach((frame, i) => (session = stepSession(session, [frame], pushups, 1000 + i * 100, 1).session));
+  assert.equal(session.exercise.count, 2);
 });
