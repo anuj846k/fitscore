@@ -49,6 +49,16 @@ export type SessionFrame<S> = {
 
 export const startSession = <S,>(counter: Counter<S>): Session<S> => ({ track: emptyTrack, exercise: counter.start, smooth: null });
 
+/**
+ * The picture changed (the phone was turned, or the zoom changed), so the body has a new size and
+ * place. The count stays; the person and their position are learned again.
+ */
+export const reframeSession = <S,>(session: Session<S>, counter: Counter<S>, nowMs: number): Session<S> => ({
+  track: emptyTrack,
+  exercise: counter.pause(session.exercise, nowMs),
+  smooth: null,
+});
+
 const quiet = { event: { type: "none" } as const };
 
 /**

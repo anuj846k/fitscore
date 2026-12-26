@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { CameraButtons, CameraControls } from "@/components/camera/camera-controls";
 import { messages, toggle } from "@/components/camera/camera-copy";
 import { drawPoses } from "@/components/camera/draw-poses";
+import { grabPhoto } from "@/components/camera/grab-photo";
 import { CoachPicker } from "@/components/camera/coach-picker";
 import { useCoachVoice } from "@/components/camera/use-coach-voice";
 import { useVideoSource } from "@/components/camera/use-video-source";
@@ -14,7 +17,7 @@ import type { PushupStyle } from "@/lib/pose/exercises/pushups";
 import { formatSeconds } from "@/lib/pose/exercises/types";
 import type { Point } from "@/lib/pose/geometry";
 import type { Snapshot } from "@/lib/score/plans";
-import { chooseAt, startSession, stepSession } from "@/lib/pose/session";
+import { chooseAt, reframeSession, startSession, stepSession } from "@/lib/pose/session";
 
 type Props = {
   id: ExerciseId;
@@ -26,16 +29,11 @@ type Props = {
   onSnapshot?: (snapshot: Snapshot) => void;
 };
 
-/** A small JPEG of the current frame, with the chosen person's body points. */
-function grab(video: HTMLVideoElement, pose: Point[]): Snapshot {
-  const w = 720;
-  const h = Math.round((w * video.videoHeight) / video.videoWidth);
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  canvas.getContext("2d")!.drawImage(video, 0, 0, w, h);
-  return { src: canvas.toDataURL("image/jpeg", 0.8), pose: pose.map(({ x, y, visibility }) => ({ x, y, visibility })) };
-}
+/** The camera on the whole screen of a phone held on its side: the count, the picture and the buttons beside each other. */
+const fullScreen =
+  "full:fixed full:inset-0 full:z-50 full:grid full:aspect-auto full:max-w-none full:grid-cols-[minmax(11rem,1fr)_auto_minmax(5.5rem,1fr)] full:grid-rows-[auto_1fr] full:gap-x-3 full:rounded-none full:border-0 full:bg-bg";
+const fullPicture =
+  "full:relative full:col-start-2 full:row-span-2 full:row-start-1 full:aspect-(--ratio) full:w-[min(100dvw-18rem,100dvh*var(--ratio))] full:self-center";
 
 /** Live or recorded camera that counts one exercise for one chosen person. */
 export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
@@ -47,6 +45,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
   const sessionRef = useRef(startSession(counter));
   const posesRef = useRef<Point[][]>([]);
   const coachRef = useRef(startCoach);
+  const asideRef = useRef<HTMLElement>(null);
   const voice = useCoachVoice(id);
 
   const [score, setScore] = useState(0);
@@ -54,6 +53,8 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
   const [coachText, setCoachText] = useState("");
   const [done, setDone] = useState(false);
   const [style, setStyle] = useState<PushupStyle>("toes");
+  // On a phone held on its side, the camera fills the screen until people tap "Done".
+  const [full, setFull] = useState(true);
 
   const restart = useCallback(() => {
     sessionRef.current = startSession(counter);
@@ -75,7 +76,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
   useEffect(() => {
     onScoreRef.current?.(score);
   }, [score]);
-  const { phase, modelRef } = video;
+  const { phase, modelRef, measure } = video;
   const { say, tick: playTick, isSpeaking, counts } = voice;
 
   // The frame loop: find people, follow the chosen one, count, draw.
@@ -91,14 +92,17 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
       const model = modelRef.current;
       if (el && canvas && model && el.readyState >= 2 && el.currentTime !== lastTime) {
         lastTime = el.currentTime;
-        if (canvas.width !== el.videoWidth) {
+        const nowMs = el.currentTime * 1000;
+        // The first frame, or the phone was turned.
+        if (canvas.width !== el.videoWidth || canvas.height !== el.videoHeight) {
           canvas.width = el.videoWidth;
           canvas.height = el.videoHeight;
+          measure();
+          sessionRef.current = reframeSession(sessionRef.current, counter, nowMs);
         }
         // The model needs a clock that only goes forward; the counters use the video's own time.
         const detected = model.detectForVideo(el, performance.now());
         const poses = detected.landmarks as Point[][];
-        const nowMs = el.currentTime * 1000;
         posesRef.current = poses;
         const frame = stepSession(sessionRef.current, poses, counter, nowMs, el.videoWidth / el.videoHeight);
         sessionRef.current = frame.session;
@@ -123,14 +127,14 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         const holdMoment = info.unit === "seconds" && frame.status === "counting" && held % 10 === 5 && held !== lastHeld;
         if (frame.chosen !== null && (frame.event.type === "rep" || holdMoment)) {
           lastHeld = held;
-          onSnapshotRef.current?.(grab(el, poses[frame.chosen]));
+          onSnapshotRef.current?.(grabPhoto(el, poses[frame.chosen]));
         }
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [phase, counter, modelRef, info, say, playTick, isSpeaking, counts]);
+  }, [phase, counter, modelRef, measure, info, say, playTick, isSpeaking, counts]);
 
   function onTap(e: PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -145,6 +149,17 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
     }
   }
 
+  async function zoomTo(step: number) {
+    await video.zoomTo(step);
+    sessionRef.current = reframeSession(sessionRef.current, counter, (videoRef.current?.currentTime ?? 0) * 1000);
+  }
+
+  /** Back to the page, at the score and the button that saves it. */
+  function leaveFull() {
+    flushSync(() => setFull(false));
+    asideRef.current?.scrollIntoView();
+  }
+
   const shown = info.unit === "seconds" ? formatSeconds(score * 1000) : String(score);
   const message =
     phase !== "running"
@@ -157,6 +172,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
 
   // The sound has to start inside the tap, or phones block it.
   function startCamera() {
+    setFull(true);
     voice.start();
     void video.startCamera(video.facing);
   }
@@ -183,29 +199,35 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
   return (
     <div className="grid gap-4 lg:gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
       <div
-        className="relative mx-auto w-full overflow-hidden rounded-[20px] border border-line bg-card lg:col-start-1"
-        style={phase === "running" ? { aspectRatio: video.ratio, maxWidth: `calc(70svh * ${video.ratio})` } : undefined}
+        data-full={full && (phase === "running" || phase === "loading") ? "" : undefined}
+        className={`relative mx-auto w-full overflow-hidden rounded-[20px] border border-line bg-card lg:col-start-1 ${phase === "running" ? "aspect-(--ratio) max-w-[calc(70svh*var(--ratio))]" : ""} ${fullScreen}`}
+        style={{ "--ratio": video.ratio } as CSSProperties}
       >
-        <video ref={videoRef} playsInline muted className={`absolute inset-0 h-full w-full ${video.mirrored ? "-scale-x-100" : ""} ${phase === "running" ? "" : "invisible"}`} />
-        <canvas
-          ref={canvasRef}
-          onPointerDown={onTap}
-          aria-label="Camera picture. Tap a person to choose who is exercising."
-          className={`absolute inset-0 h-full w-full cursor-crosshair touch-none ${video.mirrored ? "-scale-x-100" : ""} ${phase === "running" ? "" : "invisible"}`}
-        />
+        <div
+          className={`absolute inset-0 ${fullPicture} ${video.mirrored ? "-scale-x-100" : ""} ${phase === "running" ? "" : "invisible"}`}
+        >
+          <video ref={videoRef} playsInline muted className="absolute inset-0 h-full w-full" />
+          <canvas
+            ref={canvasRef}
+            onPointerDown={onTap}
+            aria-label="Camera picture. Tap a person to choose who is exercising."
+            className="absolute inset-0 h-full w-full cursor-crosshair touch-none"
+          />
+        </div>
         {phase === "running" && (
           <>
-            <p className="pointer-events-none absolute top-3 left-3 rounded-xl bg-bg/80 px-3 py-1 font-display text-6xl font-black text-accent tabular-nums sm:text-7xl" aria-hidden="true">
+            <p className="pointer-events-none absolute top-3 left-3 rounded-xl bg-bg/80 px-3 py-1 font-display text-6xl font-black text-accent tabular-nums sm:text-7xl full:static full:col-start-1 full:row-start-1 full:text-8xl" aria-hidden="true">
               {shown}
             </p>
-            {/* One line, large enough to read from two metres away. */}
-            <p aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 bg-bg/80 px-4 py-3 text-xl leading-tight font-bold text-balance sm:text-3xl">
+            {/* Large enough to read from two metres away. */}
+            <p aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 bg-bg/80 px-4 py-3 text-xl leading-tight font-bold text-balance sm:text-3xl full:static full:col-start-1 full:row-start-2 full:text-xl">
               {message}
             </p>
+            <CameraControls video={video} onZoom={zoomTo} onDone={leaveFull} />
           </>
         )}
         {phase !== "running" && (
-          <div className="relative grid h-full place-items-center p-4 text-center sm:p-6">
+          <div className="relative grid h-full place-items-center p-4 text-center sm:p-6 full:col-span-full full:row-span-full">
             <div className="max-w-[40ch]">
               {phase === "loading" && <p className="text-lg">Starting the camera and the pose model…</p>}
               {phase === "error" && <p className="text-lg text-poor" role="alert">{video.error}</p>}
@@ -223,7 +245,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         )}
       </div>
 
-      <aside className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      <aside ref={asideRef} className="flex flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         {phase === "running" && (
           <div className="rounded-[20px] bg-accent p-5 text-on-accent sm:p-6">
             <p className="font-semibold">{info.name}</p>
@@ -255,21 +277,9 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         )}
 
         {phase === "running" && (
-          <div className="flex flex-wrap gap-2">
-            {video.source === "camera" ? (
-              <button type="button" className={toggle(false)} onClick={() => video.startCamera(video.facing === "user" ? "environment" : "user")}>
-                Use the {video.facing === "user" ? "back" : "front"} camera
-              </button>
-            ) : (
-              <button type="button" className={toggle(false)} onClick={video.playAgain}>
-                Play the video again
-              </button>
-            )}
-            <button type="button" className={toggle(false)} onClick={restart}>
-              Start again
-            </button>
+          <CameraButtons video={video} onRestart={restart} onFull={() => setFull(true)}>
             {fileInput}
-          </div>
+          </CameraButtons>
         )}
       </aside>
 
