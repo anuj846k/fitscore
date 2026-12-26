@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useState, useTransition, type FormEvent } from "react";
+import { preloadPoseModel } from "@/components/camera/load-pose-model";
 import { DOCTOR_RULE, STOP_RULE } from "@/components/safety";
 import { Arrow, pillPrimary, PlanIcon } from "@/components/ui";
 import { MAX_AGE, MIN_AGE, type Sex } from "@/lib/score/levels";
@@ -23,6 +24,8 @@ export function StartForm({ initialPlan }: { initialPlan?: PlanId }) {
   const [error, setError] = useState("");
   // True only while moving to the first exercise; it resets by itself, also when coming back.
   const [sending, startSending] = useTransition();
+
+  useEffect(preloadPoseModel, []);
 
   // Fill in what was chosen last time, without overwriting what the person types now.
   const chosenPlan = plan ?? initialPlan ?? saved?.plan ?? "home";

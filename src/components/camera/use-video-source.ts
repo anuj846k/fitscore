@@ -2,7 +2,7 @@
 
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { loadPoseModel } from "@/components/camera/load-pose-model";
+import { loadPoseModel, preloadPoseModel } from "@/components/camera/load-pose-model";
 
 export type Facing = "environment" | "user";
 export type Phase = "idle" | "loading" | "running" | "error";
@@ -23,6 +23,8 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
   const [source, setSource] = useState<Source>("camera");
   const [ratio, setRatio] = useState(16 / 9);
   const [ended, setEnded] = useState(false);
+
+  useEffect(preloadPoseModel, []);
 
   const release = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
