@@ -76,7 +76,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
     onScoreRef.current?.(score);
   }, [score]);
   const { phase, modelRef } = video;
-  const { say, tick: playTick, isSpeaking } = voice;
+  const { say, tick: playTick, isSpeaking, counts } = voice;
 
   // The frame loop: find people, follow the chosen one, count, draw.
   useEffect(() => {
@@ -100,7 +100,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         const poses = detected.landmarks as Point[][];
         const nowMs = el.currentTime * 1000;
         posesRef.current = poses;
-        const frame = stepSession(sessionRef.current, poses, counter, nowMs);
+        const frame = stepSession(sessionRef.current, poses, counter, nowMs, el.videoWidth / el.videoHeight);
         sessionRef.current = frame.session;
         drawPoses(canvas.getContext("2d")!, poses, frame.chosen);
 
@@ -109,9 +109,10 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
         setDetail(counter.detail(frame.session.exercise, nowMs));
         if (frame.event.type === "done") setDone(true);
         if (frame.event.type === "rep") playTick();
+        const { every, last } = counts();
         const coach = stepCoach(
           coachRef.current,
-          { event: frame.event, status: frame.status === "turn" ? info.turn : messages[frame.status], score: total, unit: info.unit, speaking: isSpeaking() },
+          { event: frame.event, status: frame.status === "turn" ? info.turn : messages[frame.status], score: total, unit: info.unit, speaking: isSpeaking(), countEvery: every, lastCount: last },
           performance.now(),
         );
         coachRef.current = coach.state;
@@ -129,7 +130,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [phase, counter, modelRef, info, say, playTick, isSpeaking]);
+  }, [phase, counter, modelRef, info, say, playTick, isSpeaking, counts]);
 
   function onTap(e: PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect();

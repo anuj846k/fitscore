@@ -16,7 +16,7 @@ export function CoachPicker({ choice, failed, onChoose }: { choice: CoachChoice;
           </button>
         ))}
       </div>
-      {choice === "ustad" && <p className="mt-2 text-sm text-muted">Ustad Ji coaches you in Hindi.</p>}
+      {choice === "ustad" && <p className="mt-2 text-sm text-muted">Hindi with a little Punjabi. Strict on form, generous with the jokes.</p>}
       {failed && <p className="mt-2 text-sm text-muted">The coach voice could not load. Counting still works.</p>}
     </fieldset>
   );

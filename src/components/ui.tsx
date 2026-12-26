@@ -17,6 +17,15 @@ export function Arrow() {
   );
 }
 
+/** A house for the home round, a dumbbell for the gym round. */
+export function PlanIcon({ plan }: { plan: "home" | "gym" }) {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+      <path d={plan === "home" ? "M3 11l9-8 9 8M5.5 9v11.5h13V9M10 20.5v-6h4v6" : "M7 6v12M17 6v12M3 9v6M21 9v6M7 12h10"} />
+    </svg>
+  );
+}
+
 export function Check() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className="shrink-0">

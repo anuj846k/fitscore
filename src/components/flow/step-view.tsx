@@ -7,6 +7,7 @@ import { ExerciseCamera } from "@/components/camera/exercise-camera";
 import { CardioForm } from "@/components/flow/cardio-form";
 import { SavePanel } from "@/components/flow/save-panel";
 import { STEP_NAMES } from "@/components/flow/steps";
+import { StopNote } from "@/components/safety";
 import { pillPrimary } from "@/components/ui";
 import { EXERCISES } from "@/lib/pose/exercises";
 import { PLANS, type Result, type Snapshot, type StepId } from "@/lib/score/plans";
@@ -71,7 +72,7 @@ export function StepView({ step }: { step: StepId }) {
         </h1>
         <p className="mt-3 max-w-[60ch] text-muted sm:text-lg">
           {step === "cardio"
-            ? "A run or a row, as fast as you can. Heart and lung fitness."
+            ? "A 1.5-mile treadmill run, as fast as you can. Heart and lung fitness."
             : `${EXERCISES[step].summary} The video stays on your phone.`}
         </p>
         {earlier && <p className="mt-2 text-sm text-muted">You saved a result here before. Saving again replaces it.</p>}
@@ -98,6 +99,7 @@ export function StepView({ step }: { step: StepId }) {
           }
         />
       )}
+      <StopNote />
     </>
   );
 }

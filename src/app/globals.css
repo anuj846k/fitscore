@@ -15,6 +15,13 @@
   --color-fair: #fbbf24;
   --color-poor: #f87171;
 
+  /* The five rating steps on the scoring chart: one yellow, brighter for more points. */
+  --color-step-1: #5c5722;
+  --color-step-2: #857d2c;
+  --color-step-3: #aea43a;
+  --color-step-4: #d3c84b;
+  --color-step-5: #f6ea5c;
+
   --font-display: var(--font-gabarito), system-ui, sans-serif;
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
   --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
@@ -81,4 +88,38 @@ h3 {
   * {
     transition: none !important;
   }
+}
+
+/* The scoring chart is the track of its own slider, so only the handle is drawn. */
+.score-slider {
+  appearance: none;
+  background: transparent;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.score-slider::-webkit-slider-runnable-track {
+  background: transparent;
+}
+
+.score-slider::-moz-range-track {
+  background: transparent;
+}
+
+.score-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--color-card);
+  border-radius: 50%;
+  background: var(--color-text);
+}
+
+.score-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--color-card);
+  border-radius: 50%;
+  background: var(--color-text);
 }

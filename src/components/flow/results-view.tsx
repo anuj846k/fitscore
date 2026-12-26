@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toggle } from "@/components/camera/camera-copy";
 import { drawCard, toBlob, type CardData } from "@/components/flow/share-card";
-import { describe, scoreRating, STEP_NAMES } from "@/components/flow/steps";
+import { describe, scoreRating, shortResult, STEP_NAMES } from "@/components/flow/steps";
 import { Toast } from "@/components/toast";
 import { Arrow, pillPrimary } from "@/components/ui";
 import { buildIcs, googleCalendarUrl, localToday, retestDay } from "@/lib/calendar";
 import { CARD_POSES } from "@/components/form-guide/scenes";
+import type { Metric } from "@/lib/score/levels";
 import { fitScore, PLANS, strongest, type StepId } from "@/lib/score/plans";
 import { SocialShare } from "@/components/flow/social-share";
 import { RATINGS } from "@/lib/score/rate";
@@ -149,7 +150,7 @@ export function ResultsView() {
           <p className="pb-1 font-display text-2xl font-extrabold">{rating}</p>
         </div>
         <p className="mt-3 text-muted">
-          {plan.name} round · Compared with {saved.profile.sex === "man" ? "men" : "women"} aged {saved.profile.age}
+          {plan.name} round · Scored for {saved.profile.sex === "man" ? "men" : "women"} aged {saved.profile.age}
         </p>
         {previous && (
           <p className="mt-2 text-muted">
@@ -178,7 +179,12 @@ export function ResultsView() {
       </section>
 
       <section className="min-w-0 lg:col-start-1">
-        <h2 className="text-2xl font-black">Exercise breakdown</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 className="text-2xl font-black">Exercise breakdown</h2>
+          <Link href="/scoring" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+            How scoring works
+          </Link>
+        </div>
         <ul className="mt-4 grid gap-3">
           {result.parts.map((p) => (
             <li key={p.step} className="rounded-[20px] border border-line bg-card p-5">
@@ -219,7 +225,11 @@ export function ResultsView() {
         <Link href="/start" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
           Do it again or switch between home and gym
         </Link>
-        <p className="text-xs text-muted">FitScore is a fitness score to track your progress. It is not a medical check.</p>
+        <p className="text-xs text-muted">FitScore is a fitness score to track your progress. It is not a medical check.{" "}
+          <Link href="/disclaimer" className="underline underline-offset-4 hover:text-text">
+            Safety and disclaimer
+          </Link>
+        </p>
       </aside>
     </div>
   );
@@ -249,11 +259,9 @@ function CardPreview({ card }: { card: CardData }) {
   );
 }
 
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-
-/** "22", "2:00 or longer" for a hold, "12:00 or faster" for a run or a row. */
-function nextGoal(metric: string, value: number): string {
-  if (metric === "run" || metric === "row") return `${clock(value)} or faster`;
-  if (metric === "plank") return `${clock(value)} or longer`;
-  return String(value);
+/** "22", "2:00 or longer" for a hold, "12:00 or faster" for a run. */
+function nextGoal(metric: Metric, value: number): string {
+  const goal = shortResult(metric, value);
+  if (metric === "run") return `${goal} or faster`;
+  return metric === "plank" ? `${goal} or longer` : goal;
 }

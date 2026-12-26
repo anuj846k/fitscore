@@ -12,7 +12,7 @@ export function Hero() {
             <span className="text-accent">FitScore?</span>
           </h1>
           <p className="mt-5 max-w-[38ch] text-lg text-[#d4d4d4] sm:text-xl">
-            Try three exercises at home in six minutes. Your phone counts the reps. Get a score out of 100 and challenge a friend.
+            Try four exercises at home in nine minutes. Your phone counts the reps. Get a score out of 100 and challenge a friend.
           </p>
           <Link href="/start" className={`${pillPrimary} mt-6 w-full sm:w-auto`}>
             Get my FitScore <Arrow />
