@@ -19,7 +19,7 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
-  const [facing, setFacing] = useState<Facing>("environment");
+  const [facing, setFacing] = useState<Facing>("user");
   const [source, setSource] = useState<Source>("camera");
   const [ratio, setRatio] = useState(16 / 9);
   const [ended, setEnded] = useState(false);
