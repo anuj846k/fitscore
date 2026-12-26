@@ -20,6 +20,11 @@ export function loadPoseModel(): Promise<PoseLandmarker> {
   return cached;
 }
 
+/** Starts the download when a page opens, so the camera starts sooner. If it fails, the camera button tries again. */
+export function preloadPoseModel() {
+  loadPoseModel().catch(() => {});
+}
+
 async function createModel(): Promise<PoseLandmarker> {
   const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
   const vision = await FilesetResolver.forVisionTasks(WASM_PATH);
