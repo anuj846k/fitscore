@@ -1,6 +1,7 @@
 import { toggle } from "@/components/camera/camera-copy";
 import type { CoachChoice } from "@/components/camera/use-coach-voice";
 import { COACH_IDS, COACHES } from "@/lib/coach/coaches";
+import { LANGUAGE_IDS } from "@/lib/languages/languages";
 
 const OPTIONS: { id: CoachChoice; label: string }[] = [...COACH_IDS.map((id) => ({ id, label: COACHES[id].name })), { id: "off", label: "Off" }];
 
@@ -16,6 +17,7 @@ export function CoachPicker({ choice, failed, onChoose }: { choice: CoachChoice;
           </button>
         ))}
       </div>
+      {choice === "calm" && <p className="mt-2 text-sm text-muted">Speaks {LANGUAGE_IDS.length} languages. Choose yours under “How to do it”.</p>}
       {choice === "ustad" && <p className="mt-2 text-sm text-muted">Hindi with a little Punjabi. Strict on form, generous with the jokes.</p>}
       {failed && <p className="mt-2 text-sm text-muted">The coach voice could not load. Counting still works.</p>}
     </fieldset>

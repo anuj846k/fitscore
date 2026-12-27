@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { LanguageId } from "@/lib/languages/languages";
 import type { SceneId } from "./scenes";
 
-export function useReadAloud(scene: SceneId, count: number) {
+export function useReadAloud(scene: SceneId, count: number, language: LanguageId) {
   const player = useRef<HTMLAudioElement | null>(null);
   const [current, setCurrent] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -39,7 +40,7 @@ export function useReadAloud(scene: SceneId, count: number) {
       if (player.current !== audio) return;
       if (index >= count) return stop();
       setCurrent(index);
-      audio.src = `/audio/guides/${exercise}-${index}.mp3?v=sunny-v4`;
+      audio.src = language === "en" ? `/audio/guides/${exercise}-${index}.mp3?v=sunny-v4` : `/audio/languages/${language}/${exercise}-${index}.mp3`;
       index++;
       audio.play().catch(fail);
     }
@@ -49,7 +50,7 @@ export function useReadAloud(scene: SceneId, count: number) {
     next();
   }
 
-  useEffect(() => stop, [scene, count, stop]);
+  useEffect(() => stop, [scene, count, language, stop]);
 
   return { speaking: current !== null, current, play, stop, failed };
 }

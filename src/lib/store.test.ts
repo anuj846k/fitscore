@@ -57,3 +57,14 @@ test("when storage is full, the newest results are not lost", async () => {
   store.saveResult("pushups", result);
   assert.deepEqual(store.readSaved().results.pushups, result);
 });
+
+test("the language of the coach is kept, and an unknown one becomes English", async () => {
+  const storage = memoryStorage();
+  const store = await storeWith(storage, "language");
+  assert.equal(store.readSaved().language, "en");
+  store.chooseLanguage("ta");
+  store.startPlan("home", profile);
+  assert.equal(store.readSaved().language, "ta");
+  storage.data.set("fitscore:v1", JSON.stringify({ language: "xx" }));
+  assert.equal(store.readSaved().language, "en");
+});

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { preloadPoseModel } from "@/components/camera/load-pose-model";
+import { LanguageSelect } from "@/components/language-select";
 import { DOCTOR_RULE, STOP_RULE } from "@/components/safety";
 import { Arrow, pillPrimary, PlanIcon } from "@/components/ui";
 import { MAX_AGE, MIN_AGE, type Sex } from "@/lib/score/levels";
@@ -108,6 +109,16 @@ export function StartForm({ initialPlan }: { initialPlan?: PlanId }) {
       <p className="mt-3 text-sm text-muted">
         Your age and sex pick the right chart for your score. The women&apos;s push-up chart is for push-ups from the knees.
       </p>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="language" className="block text-xl font-extrabold">
+            Your coach speaks
+          </label>
+          <LanguageSelect id="language" className="mt-3 flex min-h-12 w-full" />
+        </div>
+      </div>
+      <p className="mt-3 text-sm text-muted">The coach counts and corrects you in this language, out loud and on the screen.</p>
 
       <div className="mt-5 rounded-[20px] border border-line bg-card p-4 sm:p-5">
         <h2 className="font-extrabold">Before you start</h2>
