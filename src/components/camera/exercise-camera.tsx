@@ -13,6 +13,7 @@ import { FormGuide } from "@/components/form-guide/form-guide";
 import { pillPrimary } from "@/components/ui";
 import { showCorrection, startCoach, stepCoach } from "@/lib/coach/coach";
 import { EXERCISES, type ExerciseId } from "@/lib/pose/exercises";
+import { useLanguage } from "@/lib/languages/use-language";
 import type { PushupStyle } from "@/lib/pose/exercises/pushups";
 import { formatSeconds } from "@/lib/pose/exercises/types";
 import type { Point } from "@/lib/pose/geometry";
@@ -46,7 +47,8 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
   const posesRef = useRef<Point[][]>([]);
   const coachRef = useRef(startCoach);
   const asideRef = useRef<HTMLElement>(null);
-  const voice = useCoachVoice(id);
+  const { language, shown: textLanguage, t } = useLanguage();
+  const voice = useCoachVoice(id, language);
 
   const [score, setScore] = useState(0);
   const [detail, setDetail] = useState<string | null>(counter.detail(counter.start, 0));
@@ -220,8 +222,8 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
               {shown}
             </p>
             {/* Large enough to read from two metres away. */}
-            <p aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 bg-bg/80 px-4 py-3 text-xl leading-tight font-bold text-balance sm:text-3xl full:static full:col-start-1 full:row-start-2 full:text-xl">
-              {message}
+            <p aria-live="polite" lang={textLanguage} className="pointer-events-none absolute inset-x-0 bottom-0 bg-bg/80 px-4 py-3 text-xl leading-tight font-bold text-balance sm:text-3xl full:static full:col-start-1 full:row-start-2 full:text-xl">
+              {t(message)}
             </p>
             <CameraControls video={video} onZoom={zoomTo} onDone={leaveFull} />
           </>
@@ -231,7 +233,7 @@ export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
             <div className="max-w-[40ch]">
               {phase === "loading" && <p className="text-lg">Starting the camera and the pose model…</p>}
               {phase === "error" && <p className="text-lg text-poor" role="alert">{video.error}</p>}
-              {phase === "idle" && <p className="text-base text-muted sm:text-lg">{info.setup}</p>}
+              {phase === "idle" && <p lang={textLanguage} className="text-base text-muted sm:text-lg">{t(info.setup)}</p>}
               {phase !== "loading" && (
                 <div className="mt-4 flex flex-wrap items-center justify-center gap-3 sm:mt-6">
                   <button type="button" onClick={startCamera} className={pillPrimary}>

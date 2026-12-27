@@ -1,3 +1,4 @@
+import type { LanguageCode, LanguageId } from "../languages/languages.ts";
 import type { ExerciseId } from "../pose/exercises/index.ts";
 import { COUNT_EVERY, countsFor, HOLD_EVERY, LAST_COUNT, LAST_HOLD, steps, type CueId, type LineId } from "./lines.ts";
 import { USTAD_LINES } from "./ustad.ts";
@@ -6,7 +7,7 @@ type Coach = {
   name: string;
   /** A Sarvam Bulbul voice. */
   voice: string;
-  language: "en-IN" | "hi-IN";
+  language: LanguageCode;
   /** The .env name of a cloned voice ID. When it is set, the lines are recorded with it instead of `voice`. */
   clonedVoiceEnv?: string;
   lines: Record<CueId, string> & Record<string, string>;
@@ -59,3 +60,7 @@ export function coachClipId(coach: CoachId, exercise: ExerciseId, line: LineId) 
   const specific = `${exercise}-${line}`;
   return Object.hasOwn(COACHES[coach].lines, specific) ? specific : line;
 }
+
+/** Where the clips of a coach are, in public/audio. Calm speaks every language. Ustad Ji speaks only Hindi. */
+export const clipFolder = (coach: CoachId, language: LanguageId) =>
+  coach === "calm" && language !== "en" ? `languages/${language}` : `coach/${coach}`;

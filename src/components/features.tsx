@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Check, RatingBar, container } from "@/components/ui";
+import { LANGUAGE_IDS, LANGUAGES } from "@/lib/languages/languages";
 
 function Card({ icon, title, text, children, className = "" }: {
   icon: ReactNode;
@@ -58,6 +59,21 @@ export function Features() {
               <RatingBar label="Squats" rating="Good" fill={62} />
               <RatingBar label="Cardio" rating="Fair" fill={44} />
             </div>
+          </Card>
+
+          <Card
+            className="md:col-span-6"
+            icon={icon("M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13")}
+            title="A coach who speaks your language"
+            text="The coach counts out loud and corrects your form while you move, so you do not have to look at the phone."
+          >
+            <ul className="flex flex-wrap gap-2">
+              {LANGUAGE_IDS.map((id) => (
+                <li key={id} lang={id} className="rounded-full bg-raised px-3 py-1.5 text-sm font-bold">
+                  {LANGUAGES[id].name}
+                </li>
+              ))}
+            </ul>
           </Card>
 
           <Card

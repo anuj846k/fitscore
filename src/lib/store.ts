@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isLanguageId, type LanguageId } from "./languages/languages.ts";
 import { MAX_AGE, METRICS, MIN_AGE } from "./score/levels.ts";
 import { PLANS, type PlanId, type Profile, type Result, type StepId } from "./score/plans.ts";
 
@@ -6,12 +7,14 @@ import { PLANS, type PlanId, type Profile, type Result, type StepId } from "./sc
 export type Saved = {
   profile: Profile | null;
   plan: PlanId | null;
+  /** The language of the coach. */
+  language: LanguageId;
   results: Partial<Record<StepId, Result>>;
   history: { date: string; plan: PlanId; score: number }[];
 };
 
 const KEY = "fitscore:v1";
-const EMPTY: Saved = { profile: null, plan: null, results: {}, history: [] };
+const EMPTY: Saved = { profile: null, plan: null, language: "en", results: {}, history: [] };
 
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: Saved } = { raw: null, value: EMPTY };
@@ -35,6 +38,7 @@ function parse(raw: string | null): Saved {
     return {
       profile: isProfile(data.profile) ? data.profile : null,
       plan: data.plan && data.plan in PLANS ? data.plan : null,
+      language: isLanguageId(data.language) ? data.language : "en",
       results: data.results && typeof data.results === "object" ? knownResults(data.results) : {},
       // Scores from before the 0-100 scale (300-850) would make "since last time" wrong, so they are dropped.
       history: Array.isArray(data.history) ? data.history.filter((h) => typeof h?.score === "number" && h.score <= 100) : [],
@@ -94,6 +98,10 @@ function subscribe(listener: () => void) {
 /** The saved data, or null while rendering on the server (before the browser can be read). */
 export function useSaved(): Saved | null {
   return useSyncExternalStore(subscribe, readSaved, () => null);
+}
+
+export function chooseLanguage(language: LanguageId) {
+  write({ ...readSaved(), language });
 }
 
 export function startPlan(plan: PlanId, profile: Profile) {

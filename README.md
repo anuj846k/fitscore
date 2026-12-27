@@ -45,6 +45,31 @@ curl -s -X POST https://api.sarvam.ai/voices/create \
 
 Use the returned `data.voice_id` as `SARVAM_USTAD_VOICE_ID`, and record all lines again.
 
+## Coach languages
+
+The Calm coach speaks English and 10 Indian languages: Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia.
+People choose the language on the start page or under "How to do it".
+The "How to do it" steps, the camera tips and the corrections on the screen change with it.
+
+Three Sarvam models make each language:
+
+1. **Sarvam Translate** translates every line into `src/lib/languages/<id>.json`.
+   Read the result and correct it by hand, because short gym lines are easy to translate wrongly.
+   The script keeps your corrections.
+2. **Bulbul** reads the lines with a voice made for that language.
+   The clips are in `public/audio/languages/<id>`.
+3. **Saaras** listens to each clip.
+   If it does not hear the same line, the clip is recorded again, up to 3 times.
+   The script lists the clips that still sound wrong.
+
+```bash
+node --env-file=.env scripts/translate-lines.mjs            # only the new lines
+node --env-file=.env scripts/make-language-audio.mjs        # only the new and changed clips
+node --env-file=.env scripts/make-language-audio.mjs ta pa  # only these languages
+```
+
+To add a language, add it to `src/lib/languages/languages.ts` with a Bulbul voice, and run both scripts.
+
 ## Checks
 
 ```bash

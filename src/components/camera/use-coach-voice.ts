@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { coachClipId, isCoachId, type CoachId } from "@/lib/coach/coaches";
+import { clipFolder, coachClipId, isCoachId, type CoachId } from "@/lib/coach/coaches";
 import { COUNT_EVERY, countsFor, USTAD_COUNT_EVERY, linesFor, type LineId } from "@/lib/coach/lines";
+import type { LanguageId } from "@/lib/languages/languages";
 import type { ExerciseId } from "@/lib/pose/exercises";
 
 export type CoachChoice = CoachId | "off";
@@ -19,11 +20,12 @@ function readChoice(): CoachChoice {
 }
 
 /**
- * Plays the coach: a soft tick for every rep, and short lines in the chosen coach's voice. The
- * lines were recorded once with Sarvam (scripts/make-coach-audio.mjs). They are loaded when the
- * camera starts, so each one plays at once. A line that is not loaded yet is skipped.
+ * Plays the coach: a soft tick for every rep, and short lines in the chosen coach's voice and the
+ * chosen language. The lines were recorded once with Sarvam (scripts/make-coach-audio.mjs and
+ * make-language-audio.mjs). They are loaded when the camera starts, so each one plays at once. A
+ * line that is not loaded yet is skipped.
  */
-export function useCoachVoice(id: ExerciseId) {
+export function useCoachVoice(id: ExerciseId, language: LanguageId) {
   const audioRef = useRef<AudioContext | null>(null);
   const clipsRef = useRef(new Map<string, AudioBuffer>());
   const playingRef = useRef<AudioBufferSourceNode | null>(null);
@@ -43,10 +45,10 @@ export function useCoachVoice(id: ExerciseId) {
       const { signal } = (loadRef.current = new AbortController());
       setFailed(false);
       for (const line of linesFor(id, coach === "ustad" ? USTAD_COUNT_EVERY : COUNT_EVERY)) {
-        const key = `${coach}/${coachClipId(coach, id, line)}`;
+        const key = `${clipFolder(coach, language)}/${coachClipId(coach, id, line)}`;
         if (clipsRef.current.has(key)) continue;
         try {
-          const res = await fetch(`/audio/coach/${key}.mp3`, { signal });
+          const res = await fetch(`/audio/${key}.mp3`, { signal });
           if (!res.ok) throw new Error(`Voice ${res.status}`);
           clipsRef.current.set(key, await audio.decodeAudioData(await res.arrayBuffer()));
         } catch {
@@ -56,7 +58,7 @@ export function useCoachVoice(id: ExerciseId) {
         }
       }
     },
-    [id],
+    [id, language],
   );
 
   const apply = useCallback(
@@ -93,7 +95,7 @@ export function useCoachVoice(id: ExerciseId) {
       const audio = audioRef.current;
       const coach = choiceRef.current;
       if (coach === "off" || !audio) return;
-      const clip = clipsRef.current.get(`${coach}/${coachClipId(coach, id, line)}`);
+      const clip = clipsRef.current.get(`${clipFolder(coach, language)}/${coachClipId(coach, id, line)}`);
       if (!clip) return;
       hush();
       // Phones can pause the sound, for example when people switch apps.
@@ -106,7 +108,7 @@ export function useCoachVoice(id: ExerciseId) {
       source.start();
       playingRef.current = source;
     },
-    [hush, id],
+    [hush, id, language],
   );
 
   const tick = useCallback(() => {
@@ -122,6 +124,13 @@ export function useCoachVoice(id: ExerciseId) {
     tone.start(now);
     tone.stop(now + 0.1);
   }, []);
+
+  // Another language was chosen while the camera is on.
+  useEffect(() => {
+    const coach = choiceRef.current;
+    if (audioRef.current && coach !== "off") void load(audioRef.current, coach);
+    return hush;
+  }, [load, hush]);
 
   const isSpeaking = useCallback(() => playingRef.current !== null, []);
 
