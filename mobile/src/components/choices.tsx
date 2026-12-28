@@ -1,0 +1,109 @@
+import { Pressable, StyleSheet, View } from "react-native";
+import { COACH_IDS, COACHES, type CoachChoice } from "@/lib/coach/coaches";
+import { LANGUAGE_IDS, LANGUAGES, type LanguageId } from "@/lib/languages/languages";
+import { colors, fonts } from "~/lib/theme";
+import { Txt } from "./ui";
+
+type OptionProps = { label: string; text?: string; chosen: boolean; onPress: () => void };
+
+/** One large answer to a question. */
+export function Option({ label, text, chosen, onPress }: OptionProps) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: chosen }}
+      accessibilityLabel={text ? `${label}. ${text}` : label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.option, chosen && styles.chosen, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
+    >
+      <Txt kind="heading" color={chosen ? colors["on-accent"] : colors.text}>{label}</Txt>
+      {text && <Txt kind="small" color={chosen ? colors["on-accent-muted"] : colors.muted}>{text}</Txt>}
+    </Pressable>
+  );
+}
+
+const ABOUT: Record<CoachChoice, string> = {
+  calm: `Kind and clear, in ${LANGUAGE_IDS.length} languages.`,
+  ustad: "Strict, funny and loud. Speaks Hindi.",
+  off: "Only a soft tick for each rep.",
+};
+
+export function CoachChoices({ value, onChange }: { value: CoachChoice; onChange: (coach: CoachChoice) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" style={styles.list}>
+      {COACH_IDS.map((id) => (
+        <Option key={id} label={COACHES[id].name} text={ABOUT[id]} chosen={value === id} onPress={() => onChange(id)} />
+      ))}
+      <Option label="Nobody" text={ABOUT.off} chosen={value === "off"} onPress={() => onChange("off")} />
+    </View>
+  );
+}
+
+export function LanguageChoices({ value, onChange }: { value: LanguageId; onChange: (language: LanguageId) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Language of the coach" style={styles.chips}>
+      {LANGUAGE_IDS.map((id) => (
+        <Pressable
+          key={id}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: value === id }}
+          onPress={() => onChange(id)}
+          style={[styles.chip, value === id && styles.chosen]}
+        >
+          {/* The system font draws these scripts. */}
+          <Txt color={value === id ? colors["on-accent"] : colors.text}>{LANGUAGES[id].name}</Txt>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const DAYS = [
+  { day: 1, letter: "M", name: "Monday" },
+  { day: 2, letter: "T", name: "Tuesday" },
+  { day: 3, letter: "W", name: "Wednesday" },
+  { day: 4, letter: "T", name: "Thursday" },
+  { day: 5, letter: "F", name: "Friday" },
+  { day: 6, letter: "S", name: "Saturday" },
+  { day: 0, letter: "S", name: "Sunday" },
+];
+
+/** Most rest days in a week. With more, there is no habit. */
+const MOST_REST = 4;
+
+export function RestDays({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
+  return (
+    <View style={styles.days}>
+      {DAYS.map(({ day, letter, name }) => {
+        const rest = value.includes(day);
+        return (
+          <Pressable
+            key={day}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: rest, disabled: !rest && value.length >= MOST_REST }}
+            accessibilityLabel={`${name}, rest`}
+            disabled={!rest && value.length >= MOST_REST}
+            onPress={() => onChange(rest ? value.filter((d) => d !== day) : [...value, day])}
+            style={[styles.dayButton, rest ? styles.restDay : null]}
+          >
+            <Txt kind="strong" color={rest ? colors.muted : colors["on-accent"]} style={rest ? styles.z : null}>
+              {rest ? "z" : letter}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { gap: 10 },
+  option: { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1, borderRadius: 24, paddingVertical: 16, paddingHorizontal: 20, gap: 2, minHeight: 68, justifyContent: "center" },
+  chosen: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: "center", backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.raised },
+  days: { flexDirection: "row", justifyContent: "space-between", gap: 4 },
+  dayButton: { flex: 1, maxWidth: 48, aspectRatio: 1, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.accent },
+  restDay: { backgroundColor: "transparent", borderColor: colors.muted, borderStyle: "dashed" },
+  z: { fontFamily: fonts.hand, fontSize: 24, lineHeight: 26 },
+});
