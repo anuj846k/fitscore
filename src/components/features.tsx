@@ -65,7 +65,7 @@ export function Features() {
             className="md:col-span-6"
             icon={icon("M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13")}
             title="A coach who speaks your language"
-            text="The coach counts out loud and corrects your form while you move, so you do not have to look at the phone."
+            text="The coach counts out loud and corrects your form while you move, so you do not have to look at the phone. After the round, ask about your result with your voice."
           >
             <ul className="flex flex-wrap gap-2">
               {LANGUAGE_IDS.map((id) => (
