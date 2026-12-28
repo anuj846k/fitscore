@@ -16,6 +16,9 @@ export function AppCoach() {
   return <Coach key={hash} round={round} />;
 }
 
+/** People do not know what the coach can answer. These fit its rules (see src/lib/coach/talk.ts). */
+const QUESTIONS = ["What should I practise first?", "How do I get a higher score?", "How can I do more push-ups?"];
+
 function Coach({ round }: { round: Round }) {
   // People can choose another language on this page. It starts with the one from the app.
   const language = useSaved()?.language ?? round.language;
@@ -26,6 +29,14 @@ function Coach({ round }: { round: Round }) {
   return (
     <main className="p-3">
       <ResultCoach round={{ ...withCoach(round, "calm"), language }} startWith={round.coach} />
+      <section className="px-5 py-6">
+        <h2 className="text-lg font-extrabold">You can ask, for example</h2>
+        <ul className="mt-2 space-y-2 text-muted">
+          {QUESTIONS.map((question) => (
+            <li key={question}>“{question}”</li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }

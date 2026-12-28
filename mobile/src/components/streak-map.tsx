@@ -1,8 +1,8 @@
 import { StyleSheet, View } from "react-native";
-import { localToday } from "@/lib/calendar";
 import { streak, weekOf, type DayState } from "~/lib/daily";
 import { useSaved } from "~/lib/store";
 import { colors, fonts } from "~/lib/theme";
+import { useToday } from "~/lib/use-today";
 import { Txt } from "./ui";
 
 const WEEKS = 5;
@@ -19,7 +19,7 @@ const MARKS: Record<DayState, object> = {
 /** The streak and the last five weeks, one dot for each day. */
 export function StreakMap() {
   const { daily, restDays } = useSaved();
-  const today = localToday();
+  const today = useToday();
   const days = streak(daily, restDays, today);
   const total = daily.length;
   const weeks = Array.from({ length: WEEKS }, (_, i) => weekOf(today, daily, restDays, WEEKS - 1 - i));

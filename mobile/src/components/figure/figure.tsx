@@ -29,7 +29,11 @@ export function Figure({ frame: { pose, mood, farLeg, farArm, headTurn = 0, foot
       <G rotation={headTurn} origin={`${hx}, ${hy}`}>
         <Circle cx={hx} cy={hy} r={12} fill={paper} strokeWidth={2.6} />
         {mood === "asleep" ? (
-          <Path strokeWidth={1.6} d={`M${hx + 1},${hy - 1} q2,2 4,0 M${hx + 6.5},${hy - 1} q2,2 4,0`} />
+          <>
+            {/* Seen from the front: two closed eyes and an open mouth. */}
+            <Path strokeWidth={1.8} d={`M${hx - 7},${hy - 1.5} q2.5,3 5,0 M${hx + 2},${hy - 1.5} q2.5,3 5,0`} />
+            <Ellipse cx={hx} cy={hy + 5} rx={1.7} ry={2} fill={ink} stroke="none" />
+          </>
         ) : (
           <>
             <Ellipse cx={hx + 3} cy={hy - 1} rx={1.5} ry={open ? 2.3 : 1} fill={ink} stroke="none" />
@@ -40,7 +44,7 @@ export function Figure({ frame: { pose, mood, farLeg, farArm, headTurn = 0, foot
         {mood === "strain" ? (
           <Path strokeWidth={1.4} fill={paper} d={`M${hx + 2},${hy + 5} h8 v3 h-8 z M${hx + 4.5},${hy + 5} v3 M${hx + 7.5},${hy + 5} v3`} />
         ) : (
-          <Path strokeWidth={1.8} d={`M${hx + 2},${hy + 5} q4,${open ? 4 : 2} 8,0`} />
+          open && <Path strokeWidth={1.8} d={`M${hx + 2},${hy + 5} q4,4 8,0`} />
         )}
       </G>
       {mood === "strain" && <Path d={`M${hx - 15},${hy - 12} q-3,5 0,6 q3,-1 0,-6 z`} fill="#6fb7e8" strokeWidth={1} />}

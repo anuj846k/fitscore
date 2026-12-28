@@ -17,6 +17,7 @@ const groups = [
     links: [
       { href: "/scoring", label: "How scoring works" },
       { href: "/disclaimer", label: "Safety and disclaimer" },
+      { href: "/privacy", label: "Privacy" },
     ],
   },
 ];

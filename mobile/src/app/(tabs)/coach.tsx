@@ -6,8 +6,10 @@ import { withCoach, roundOf } from "@/lib/coach/round";
 import { Stage } from "~/components/figure/stage";
 import { openTest } from "~/components/score-card";
 import { TabScreen } from "~/components/tab-screen";
+import { Trouble } from "~/components/trouble";
 import { Button, Txt } from "~/components/ui";
 import { WebPage } from "~/components/web-page";
+import type { PageProblem } from "~/components/web-page-props";
 import { asResults, TEST_PLAN } from "~/lib/saved";
 import { useSaved } from "~/lib/store";
 
@@ -15,7 +17,7 @@ import { useSaved } from "~/lib/store";
 export default function Coach() {
   const { top } = useSafeAreaInsets();
   const { profile, language, coach, tests, running } = useSaved();
-  const [offline, setOffline] = useState(false);
+  const [problem, setProblem] = useState<PageProblem | null>(null);
   const last = tests.at(-1);
 
   if (!profile || !last) {
@@ -28,19 +30,14 @@ export default function Coach() {
       </TabScreen>
     );
   }
-  if (offline) {
-    return (
-      <TabScreen>
-        <Txt kind="title">Coach</Txt>
-        <Txt>The coach needs the internet. Check your connection, then try again.</Txt>
-        <Button label="Try again" onPress={() => setOffline(false)} />
-      </TabScreen>
-    );
+  if (problem) {
+    const text = problem === "offline" ? "The coach needs the internet. Check your connection, then try again." : "The problem is on our side, not yours. Please try again later.";
+    return <Trouble title={problem === "offline" ? "No internet" : "The coach is not here right now"} text={text} button="Try again" onPress={() => setProblem(null)} />;
   }
   const round = roundOf(TEST_PLAN.id, language, profile, asResults(last.values));
   return (
     <View style={[styles.page, { paddingTop: top + 8 }]}>
-      <WebPage path={coachPath(withCoach(round, coach === "ustad" ? "ustad" : "calm"))} title="Your coach" onError={() => setOffline(true)} />
+      <WebPage path={coachPath(withCoach(round, coach === "ustad" ? "ustad" : "calm"))} title="Your coach" onProblem={setProblem} />
     </View>
   );
 }

@@ -69,7 +69,8 @@ export const MOVES: Record<MoveId, Move> = {
     frame: (depth) => ({ pose: mix(PLANK.good, PLANK.sag, depth), mood: depth > 0.4 ? "strain" : "happy", footTurn: -55 }),
   },
   cheer: {
-    viewBox: STANDING,
+    // More room at the top, for the hands during the jump.
+    viewBox: "104 -8 192 168",
     beats: [0.1, 0.4, 0.5],
     label: "The figure jumps with both arms in the air",
     frame(depth) {
@@ -100,7 +101,7 @@ export const MOVES: Record<MoveId, Move> = {
     frame: (depth) => ({
       pose: { ...asleep, shoulder: up(asleep.shoulder, 2 * depth), elbow: up(asleep.elbow, 3 * depth), wrist: up(asleep.wrist, 3 * depth) },
       mood: "asleep",
-      headTurn: -30,
+      headTurn: -14,
     }),
   },
 };

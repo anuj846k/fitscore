@@ -1,15 +1,13 @@
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, Share, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scoreRating } from "@/components/flow/steps";
 import { strongest } from "@/lib/score/plans";
-import { RATINGS } from "@/lib/score/rate";
-import { caption, encodeShare } from "@/lib/share";
 import { ExerciseRow } from "~/components/exercise-row";
 import { Button, RoundButton, Txt } from "~/components/ui";
-import { scoreOf, TEST_PLAN } from "~/lib/saved";
-import { SITE } from "~/lib/site";
+import { beats, scoreOf } from "~/lib/saved";
+import { againstRival } from "~/lib/sharing";
 import { useSaved } from "~/lib/store";
 import { colors, fonts, GUTTER } from "~/lib/theme";
 
@@ -40,14 +38,12 @@ export default function Score() {
   const shown = useCountUp(test?.score ?? 0);
   if (!test || !profile) return <Redirect href="/" />;
 
-  const { score, values } = test;
+  const { score, values, rival } = test;
   const rating = scoreRating(score);
   const { parts } = scoreOf(values, profile);
   const type = strongest(parts)?.title ?? "The All-rounder";
   const before = tests.at(-2);
   const change = before ? score - before.score : 0;
-  const shared = { score, rating: RATINGS.find((r) => r === rating) ?? RATINGS[0], type, plan: TEST_PLAN.id };
-  const challenge = () => void Share.share({ message: caption(shared, `${SITE}/s/${encodeShare(shared)}`) }).catch(() => {});
 
   return (
     <View style={styles.screen}>
@@ -66,6 +62,11 @@ export default function Score() {
             {type}. Scored for {profile.sex === "man" ? "men" : "women"} aged {profile.age}.{before ? ` Last time: ${before.score} (${change >= 0 ? "+" : ""}${change}).` : ""}
           </Txt>
         </View>
+        {rival !== undefined && (
+          <View style={[styles.rival, beats(score, rival) && { backgroundColor: colors.accent, borderColor: colors.accent }]}>
+            <Txt kind="strong" color={beats(score, rival) ? colors["on-accent"] : colors.text}>{againstRival(score, rival)}</Txt>
+          </View>
+        )}
         <View style={styles.rows}>
           {parts.map((part) => (
             <ExerciseRow key={part.step} part={part} />
@@ -74,7 +75,7 @@ export default function Score() {
         <Txt kind="small">FitScore is a fitness score to track your progress. It is not a medical check.</Txt>
       </ScrollView>
       <View style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Button label="Challenge a friend" onPress={challenge} />
+        <Button label="Challenge a friend" onPress={() => router.push("/share")} />
         <Button look="plain" label="Ask your coach" onPress={() => router.dismissTo("/coach")} style={styles.second} />
       </View>
     </View>
@@ -87,6 +88,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "flex-end", gap: 12, marginTop: 4 },
   score: { fontFamily: fonts.black, fontSize: 132, lineHeight: 132, letterSpacing: -4, color: colors.accent, fontVariant: ["tabular-nums"] },
   side: { paddingBottom: 18, flexShrink: 1 },
+  rival: { borderRadius: 20, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, paddingHorizontal: 16, paddingVertical: 14 },
   rows: { gap: 10 },
   buttons: { gap: 4, paddingHorizontal: GUTTER, paddingTop: 12 },
   second: { minHeight: 48 },

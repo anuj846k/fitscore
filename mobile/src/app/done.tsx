@@ -1,13 +1,12 @@
 import { Redirect, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { Share, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Confetti } from "~/components/confetti";
 import { Stage } from "~/components/figure/stage";
 import { Button, Txt } from "~/components/ui";
 import { WeekStrip } from "~/components/week-strip";
 import { isMilestone, nextMilestone, streak } from "~/lib/daily";
-import { SITE } from "~/lib/site";
 import { useSaved } from "~/lib/store";
 import { colors, GUTTER } from "~/lib/theme";
 import { afterwards, challengeName } from "~/lib/words";
@@ -25,7 +24,6 @@ export default function Done() {
   const goal = nextMilestone(days);
   const left = goal ? goal - days : 0;
   const name = challengeName(exercise, value);
-  const tell = () => void Share.share({ message: `I did a ${days}-day streak on FitScore. Today: ${name}. Your turn: ${SITE}` }).catch(() => {});
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -47,7 +45,7 @@ export default function Done() {
       </View>
       <View style={styles.buttons}>
         <Button look="ink" label="Done" onPress={() => router.dismissTo("/")} />
-        <Button look="plain" color={ink} label="Tell a friend" onPress={tell} style={styles.tell} />
+        <Button look="plain" color={ink} label="Share it" onPress={() => router.push({ pathname: "/share", params: { kind: "daily" } })} style={styles.tell} />
       </View>
       <Confetti />
     </View>

@@ -154,6 +154,16 @@ test("the clock of the squat test stops after 60 seconds", async ({ page }) => {
   await expect(page.getByTestId("count").last()).not.toContainText("2");
 });
 
+test("at midnight the app shows the new day, also when it stays open", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-28T23:59:00") });
+  await openWith(page, { ...person, daily: [{ date: "2026-12-28", exercise: "pushups", value: 12, target: 11 }] });
+  await page.clock.runFor(1000);
+  await expect(page.getByText("Done for today")).toBeVisible();
+  await page.clock.runFor(90_000);
+  await expect(page.getByTestId("challenge")).toHaveText("19 squats");
+  await expect(page.getByLabel("Tuesday, today")).toBeVisible();
+});
+
 test("deleting the data starts the app from the beginning", async ({ page }) => {
   await openWith(page, { ...person, daily: [{ date: "2026-12-01", exercise: "squats", value: 20, target: 19 }] });
   await button(page, "Settings").click();

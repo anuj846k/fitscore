@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/page-header";
+import { PointsPage } from "@/components/points-page";
 import { DOCTOR_RULE, STOP_RULE } from "@/lib/safety";
-import { container } from "@/components/ui";
 import { MIN_AGE } from "@/lib/score/levels";
 
 export const metadata: Metadata = {
@@ -45,23 +44,5 @@ const sections = [
 ];
 
 export default function DisclaimerPage() {
-  return (
-    <>
-      <PageHeader back={{ href: "/", label: "Home page" }} />
-      <main className={`${container} pt-5 pb-16 sm:pt-10`}>
-        <h1 className="text-[clamp(2.25rem,5vw,3.25rem)] leading-none font-black tracking-[-0.035em]">Safety and disclaimer</h1>
-        <p className="mt-3 max-w-[60ch] text-lg text-muted">Please read this before you exercise with FitScore.</p>
-        {sections.map(({ title, points }) => (
-          <section key={title} className="mt-9 max-w-[68ch]">
-            <h2 className="text-2xl font-black">{title}</h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 text-muted">
-              {points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </main>
-    </>
-  );
+  return <PointsPage title="Safety and disclaimer" intro="Please read this before you exercise with FitScore." sections={sections} />;
 }

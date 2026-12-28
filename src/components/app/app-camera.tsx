@@ -71,10 +71,17 @@ function Camera({ id, settings: { target, language, coach } }: { id: ExerciseId;
           <div className="absolute max-w-[32ch] px-4 text-center">
             {phase === "error" ? (
               <>
-                <p className="text-lg" role="alert">{video.error}</p>
+                <p className="text-lg" role="alert">
+                  {video.blocked ? "FitScore may not use the camera yet. Allow it in the settings of your phone, then try again." : "The camera did not start. Try again, or count without it."}
+                </p>
                 <button type="button" onClick={() => startRef.current()} className={`${pillPrimary} mt-5 w-full`}>
                   Try the camera again
                 </button>
+                {video.blocked && (
+                  <button type="button" onClick={() => sendToApp({ type: "settings" })} className={`${quietPill} mt-2 w-full bg-raised`}>
+                    Open the phone settings
+                  </button>
+                )}
                 <button type="button" onClick={() => sendToApp({ type: "byHand" })} className={`${quietPill} mt-2 w-full bg-raised`}>
                   Count without the camera
                 </button>

@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
 import { useId, useState } from "react";
-import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Svg, { Defs, Path, Pattern, Rect } from "react-native-svg";
 import { Txt } from "~/components/ui";
 import { colors } from "~/lib/theme";
@@ -25,6 +25,9 @@ type Props = {
   bare?: boolean;
   style?: StyleProp<ViewStyle>;
 };
+
+/** The height for a page with more under the figure. On a small phone it is smaller, so the buttons stay free. */
+export const useStageSize = () => ({ height: Math.min(236, Math.max(170, useWindowDimensions().height * 0.28)) });
 
 /** The figure on squared paper. People can pull it down or tap it. */
 export function Stage({ move: id, words, bare = false, style }: Props) {

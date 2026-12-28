@@ -1,10 +1,11 @@
 import { isCoachChoice, type CoachChoice } from "../../../src/lib/coach/coaches.ts";
 import { isLanguageId, type LanguageId } from "../../../src/lib/languages/languages.ts";
 import { fitScore, isProfile, PLANS, type Profile, type Result, type StepId } from "../../../src/lib/score/plans.ts";
+import { decodeShare } from "../../../src/lib/share.ts";
 import { isDaily, type DailyResult, type TestValues } from "./daily.ts";
 
-/** A finished FitScore test. */
-export type Test = { date: string; score: number; values: TestValues };
+/** A finished FitScore test. `rival` is the score of the friend who sent a challenge. */
+export type Test = { date: string; score: number; values: TestValues; rival?: number };
 
 /** All that the app keeps, on the phone only. */
 export type Saved = {
@@ -17,9 +18,11 @@ export type Saved = {
   /** The results of a test that is not finished yet. */
   running: TestValues;
   tests: Test[];
+  /** The share code of a friend's result, until it is beaten. */
+  rival: string | null;
 };
 
-export const EMPTY: Saved = { profile: null, language: "en", coach: "calm", restDays: [3, 0], daily: [], running: {}, tests: [] };
+export const EMPTY: Saved = { profile: null, language: "en", coach: "calm", restDays: [3, 0], daily: [], running: {}, tests: [], rival: null };
 
 /** The app does the home round: it needs only a phone. */
 export const TEST_PLAN = PLANS.home;
@@ -50,7 +53,8 @@ export function parseSaved(raw: string | null): Saved {
     restDays: Array.isArray(data.restDays) ? data.restDays.filter((d) => isCount(d) && d < 7) : EMPTY.restDays,
     daily: list<DailyResult>(data.daily, (d) => isDate(d.date) && isDaily(d.exercise) && isCount(d.value) && isCount(d.target)),
     running: values(data.running),
-    tests: list<Test>(data.tests, (t) => isDate(t.date) && isCount(t.score) && t.score <= 100 && isFinished(values(t.values))),
+    tests: list<Test>(data.tests, (t) => isDate(t.date) && isCount(t.score) && t.score <= 100 && isFinished(values(t.values)) && (t.rival === undefined || isCount(t.rival))),
+    rival: typeof data.rival === "string" && decodeShare(data.rival) ? data.rival : null,
   };
 }
 
@@ -67,12 +71,17 @@ export function withDaily(saved: Saved, result: DailyResult): Saved {
   return { ...saved, daily: [...saved.daily.filter((d) => d.date !== result.date), result] };
 }
 
+/** Nobody can get more than 100, so there the same score wins too. */
+export const beats = (score: number, rival: number) => score > rival || (score === 100 && rival === 100);
+
 /** Adds one exercise to the running test. The last one finishes it and gives the FitScore. */
 export function withTestStep(saved: Saved, step: StepId, value: number, today: string): Saved {
   const running = { ...saved.running, [step]: value };
   const score = saved.profile && isFinished(running) ? scoreOf(running, saved.profile).score : null;
   if (score === null) return { ...saved, running };
-  return { ...saved, running: {}, tests: [...saved.tests, { date: today, score, values: running }] };
+  const rival = saved.rival ? decodeShare(saved.rival)?.score : undefined;
+  const test: Test = { date: today, score, values: running, ...(rival === undefined ? {} : { rival }) };
+  return { ...saved, running: {}, tests: [...saved.tests, test], rival: rival !== undefined && beats(score, rival) ? null : saved.rival };
 }
 
 /** The next exercise of the running test, or the first one of a new test. */

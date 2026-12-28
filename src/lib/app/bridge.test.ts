@@ -30,7 +30,7 @@ test("a finished round arrives on the coach page, and only numbers are in it", (
 
 test("the app reads the messages of the camera page and ignores all others", () => {
   assert.deepEqual(readMessage('{"type":"result","exercise":"squats","value":16}'), { type: "result", exercise: "squats", value: 16 });
-  assert.deepEqual(readMessage('{"type":"close"}'), { type: "close" });
+  for (const type of ["target", "settings", "byHand", "close"]) assert.deepEqual(readMessage(JSON.stringify({ type })), { type });
   for (const raw of ["", "null", "{}", '{"type":"pay"}', '{"type":"result","exercise":"rowing","value":3}', '{"type":"result","exercise":"squats","value":1.5}', { source: "react-devtools" }]) {
     assert.equal(readMessage(raw), null);
   }

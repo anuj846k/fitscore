@@ -92,11 +92,12 @@ export function RoundButton({ name, label, onPress, dark = true, disabled }: { n
 }
 
 /** Yellow tile with the speed-gauge mark of the website. */
-export function LogoMark({ size = 32 }: { size?: number }) {
+export function LogoMark({ size = 32, onYellow = false }: { size?: number; onYellow?: boolean }) {
+  const [tile, mark] = onYellow ? [colors["on-accent"], colors.accent] : [colors.accent, colors["on-accent"]];
   return (
     <Svg width={size} height={size} viewBox="0 0 32 32">
-      <Path d="M8 0h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill={colors.accent} />
-      <Path d="M8 21a8 8 0 0 1 16 0M16 21l4.500-5" stroke={colors["on-accent"]} strokeWidth={3} fill="none" strokeLinecap="round" />
+      <Path d="M8 0h16a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill={tile} />
+      <Path d="M8 21a8 8 0 0 1 16 0M16 21l4.500-5" stroke={mark} strokeWidth={3} fill="none" strokeLinecap="round" />
     </Svg>
   );
 }

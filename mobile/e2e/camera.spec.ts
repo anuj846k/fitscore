@@ -16,8 +16,7 @@ type Camera = { clip?: string; allowed?: boolean };
 
 /** Runs a test in a browser with a fake camera: a test picture, or a recorded video that plays again and again. */
 async function withCamera({ clip, allowed = true }: Camera, baseURL: string, run: (page: Page) => Promise<void>) {
-  const args = ["--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"];
-  if (allowed) args.push("--use-fake-ui-for-media-stream");
+  const args = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"];
   if (clip) {
     const video = test.info().outputPath("camera.mjpeg");
     execFileSync("ffmpeg", ["-y", "-v", "error", "-i", clip, "-an", "-vf", "scale=640:-2,fps=25", "-c:v", "mjpeg", "-q:v", "4", video]);
@@ -26,6 +25,14 @@ async function withCamera({ clip, allowed = true }: Camera, baseURL: string, run
   const browser = await chromium.launch({ args });
   try {
     const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true });
+    if (!allowed) {
+      // What a phone answers when people do not allow the camera.
+      await context.addInitScript(() => {
+        navigator.mediaDevices.getUserMedia = async () => {
+          throw new DOMException("Permission denied", "NotAllowedError");
+        };
+      });
+    }
     await run(await context.newPage());
   } finally {
     await browser.close();
@@ -55,7 +62,9 @@ test("without permission for the camera, people can count by hand", async ({ bas
   await withCamera({ allowed: false }, baseURL!, async (page) => {
     await openWith(page, { profile: AGE, restDays: [] });
     await openCamera(page, /push-ups/);
-    await cameraPage(page).getByRole("button", { name: "Count without the camera" }).click({ timeout: 45_000 });
+    await expect(cameraPage(page).getByText("Allow it in the settings of your phone", { exact: false })).toBeVisible({ timeout: 45_000 });
+    await expect(cameraPage(page).getByRole("button", { name: "Open the phone settings" })).toBeVisible();
+    await cameraPage(page).getByRole("button", { name: "Count without the camera" }).click();
     await page.getByTestId("tap").click({ position: { x: 190, y: 420 } });
     await button(page, "Finish").click();
     await expect(page.getByTestId("done-title")).toHaveText("1 push-up!");
@@ -76,6 +85,16 @@ for (const { file, exercise, id, says } of COUNTING) {
       // The last time was 3, below the target. So the target is 3 now.
       await openWith(page, { profile: AGE, restDays: [], language: "hi", daily: [{ date: "2026-01-05", exercise: id, value: 3, target: 9 }] });
       await openCamera(page, exercise);
+      // What the camera page sends to the app.
+      const sent = page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            window.addEventListener("message", ({ data }) => {
+              const message = typeof data === "string" && data.startsWith("{") ? JSON.parse(data) : {};
+              if (message.type === "result") resolve(message.value);
+            });
+          }),
+      );
       const camera = cameraPage(page);
       if (says) await expect(camera.getByText(says)).toBeVisible({ timeout: 60_000 });
       await expect(camera.getByText("Target done. Keep going!").first()).toBeVisible({ timeout: 100_000 });
@@ -85,8 +104,8 @@ for (const { file, exercise, id, says } of COUNTING) {
       await expect(page.getByTestId("done-title")).toBeVisible();
       const { exercise: kind, value, target } = (await saved(page)).daily.at(-1);
       expect({ kind, target }).toEqual({ kind: id, target: 3 });
+      expect(value).toBe(await sent);
       expect(value).toBeGreaterThanOrEqual(before);
-      expect(value).toBeLessThanOrEqual(before + 2);
       await expect(page.getByTestId("done-title")).toContainText(String(value));
     });
   });

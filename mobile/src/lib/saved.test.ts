@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EMPTY, nextTestStep, parseSaved, withDaily, withTestStep, type Saved } from "./saved.ts";
+import { encodeShare } from "../../../src/lib/share.ts";
+import { beats, EMPTY, nextTestStep, parseSaved, withDaily, withTestStep, type Saved } from "./saved.ts";
 
 const person: Saved = { ...EMPTY, profile: { age: 28, sex: "man" } };
 
@@ -26,6 +27,27 @@ test("a test gives a FitScore after the fourth exercise, not before", () => {
   // Every result is exactly at the start of Good, so the score is 40.
   assert.deepEqual(saved.tests, [{ date: "2026-12-28", score: 40, values: { pushups: 22, squats: 37, highknees: 205, plank: 95 } }]);
   assert.deepEqual(saved.running, {});
+});
+
+const code = (score: number) => encodeShare({ score, rating: "Good", type: "The Rock", plan: "home" });
+const finish = (saved: Saved) =>
+  (["pushups", "squats", "highknees", "plank"] as const).reduce((s, step, i) => withTestStep(s, step, [22, 37, 205, 95][i], "2026-12-28"), saved);
+
+test("a friend's challenge stays until it is beaten", () => {
+  // This person gets 40 points.
+  const won = finish({ ...person, rival: code(39) });
+  assert.equal(won.tests[0].rival, 39);
+  assert.equal(won.rival, null);
+  const lost = finish({ ...person, rival: code(40) });
+  assert.equal(lost.tests[0].rival, 40);
+  assert.equal(lost.rival, code(40), "the same score does not beat it");
+  assert.equal(finish(person).tests[0].rival, undefined);
+  assert.deepEqual(parseSaved(JSON.stringify(lost)), lost);
+  assert.equal(parseSaved('{"rival":"nonsense"}').rival, null);
+});
+
+test("100 against 100 is a win, because nobody can get more", () => {
+  assert.ok(beats(100, 100) && beats(41, 40) && !beats(40, 40) && !beats(39, 40));
 });
 
 test("doing the challenge twice keeps the better result", () => {

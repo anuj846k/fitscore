@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.getfitscore.app",
+      "sha256_cert_fingerprints": [
+        "EC:09:9D:D1:FF:93:E6:44:18:8F:9C:55:96:1A:F2:D3:7E:F8:B3:16:61:45:3F:D1:DC:5A:39:52:27:6D:30:AD"
+      ]
+    }
+  }
+]

@@ -19,6 +19,8 @@ export type CameraSettings = {
 export type AppMessage =
   | { type: "result"; exercise: ExerciseId; value: number }
   | { type: "target" }
+  /** People want to allow the camera in the settings of the phone. */
+  | { type: "settings" }
   /** People want to count without the camera, for example because it does not start. */
   | { type: "byHand" }
   | { type: "close" };
@@ -63,6 +65,7 @@ export function readMessage(raw: unknown): AppMessage | null {
       return { type: "result", exercise: exercise!, value: value! };
     }
     case "target":
+    case "settings":
     case "byHand":
     case "close":
       return { type: data!.type } as AppMessage;

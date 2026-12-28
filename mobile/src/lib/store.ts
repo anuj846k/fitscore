@@ -17,7 +17,11 @@ export function readSaved(): Saved {
 
 function write(next: Saved) {
   current = next;
-  localStorage.setItem(KEY, JSON.stringify(next));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // The phone is full. The app goes on, and the next change tries to save everything again.
+  }
   listeners.forEach((listener) => listener());
 }
 
@@ -31,7 +35,7 @@ function subscribe(listener: () => void) {
 export const useSaved = () => useSyncExternalStore(subscribe, readSaved, readSaved);
 
 /** Saves what people chose, for example the language. */
-export const save = (part: Partial<Pick<Saved, "profile" | "language" | "coach" | "restDays">>) => write({ ...readSaved(), ...part });
+export const save = (part: Partial<Pick<Saved, "profile" | "language" | "coach" | "restDays" | "rival">>) => write({ ...readSaved(), ...part });
 
 export const saveDaily = (exercise: DailyExercise, value: number, target: number) =>
   write(withDaily(readSaved(), { date: localToday(), exercise, value, target }));

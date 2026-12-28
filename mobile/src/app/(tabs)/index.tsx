@@ -1,10 +1,9 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, useWindowDimensions, View } from "react-native";
-import { localToday } from "@/lib/calendar";
+import { StyleSheet, View } from "react-native";
 import { EXERCISES } from "@/lib/pose/exercises";
 import { moveOf } from "~/components/figure/moves";
-import { Stage } from "~/components/figure/stage";
+import { Stage, useStageSize } from "~/components/figure/stage";
 import { ScoreCard } from "~/components/score-card";
 import { TabScreen } from "~/components/tab-screen";
 import { Button, Icon, LogoMark, RoundButton, Txt } from "~/components/ui";
@@ -12,18 +11,23 @@ import { StreakPill, WeekStrip } from "~/components/week-strip";
 import { challengeFor, isRest, nextExercise, streak } from "~/lib/daily";
 import { useSaved } from "~/lib/store";
 import { colors } from "~/lib/theme";
+import { useToday } from "~/lib/use-today";
 import { afterwards, challengeName, REASONS } from "~/lib/words";
 
+/** A new day starts with a new page, so a swap or a rest day of yesterday does not stay. */
 export default function Today() {
+  const today = useToday();
+  return <Day key={today} today={today} />;
+}
+
+function Day({ today }: { today: string }) {
   const { profile, daily, restDays, tests } = useSaved();
   const [skip, setSkip] = useState(0);
   // On a rest day, people can still choose to do the challenge.
   const [moveAnyway, setMoveAnyway] = useState(false);
-  // On a small phone, the figure is smaller, so the Start button stays free of the tab bar.
-  const stage = { height: Math.min(236, Math.max(170, useWindowDimensions().height * 0.28)) };
+  const stage = useStageSize();
   if (!profile) return null;
 
-  const today = localToday();
   const done = daily.find((d) => d.date === today);
   const days = streak(daily, restDays, today);
   const resting = !done && !moveAnyway && isRest(today, restDays);

@@ -35,7 +35,8 @@ export default function Settings() {
         <AgeRuler value={profile.age} onChange={(age) => save({ profile: { ...profile, age } })} />
       </Part>
       <Part title="About">
-        <Button look="dark" label="Privacy and safety" onPress={() => void Linking.openURL(`${SITE}/disclaimer`).catch(() => {})} />
+        <Button look="dark" label="Privacy" onPress={() => void Linking.openURL(`${SITE}/privacy`).catch(() => {})} />
+        <Button look="dark" label="Safety" onPress={() => void Linking.openURL(`${SITE}/disclaimer`).catch(() => {})} />
         <Button look="dark" label="How scoring works" onPress={() => void Linking.openURL(`${SITE}/scoring`).catch(() => {})} />
         {sure ? (
           <View style={styles.sure}>

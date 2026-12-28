@@ -1,9 +1,9 @@
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { localToday } from "@/lib/calendar";
 import { weekOf, type DayState } from "~/lib/daily";
 import { useSaved } from "~/lib/store";
 import { colors } from "~/lib/theme";
+import { useToday } from "~/lib/use-today";
 import { Icon, Txt } from "./ui";
 
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
@@ -13,7 +13,7 @@ const SAYS: Record<DayState, string> = { done: "done", rest: "rest day", today: 
 /** This week: a check for each done day, a "z" for each rest day and a ring for today. The days of a streak are one band. */
 export function WeekStrip({ onYellow = false }: { onYellow?: boolean }) {
   const { daily, restDays } = useSaved();
-  const today = localToday();
+  const today = useToday();
   const strong = onYellow ? colors["on-accent"] : colors.accent;
   const quiet = onYellow ? colors["on-accent-muted"] : colors.muted;
   const week = weekOf(today, daily, restDays);
