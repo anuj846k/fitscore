@@ -9,8 +9,10 @@ import { Toast } from "@/components/toast";
 import { Arrow, pillPrimary } from "@/components/ui";
 import { buildIcs, googleCalendarUrl, localToday, retestDay } from "@/lib/calendar";
 import { CARD_POSES } from "@/components/form-guide/scenes";
+import { roundOf } from "@/lib/coach/round";
 import type { Metric } from "@/lib/score/levels";
 import { fitScore, PLANS, strongest, type StepId } from "@/lib/score/plans";
+import { ResultCoach } from "@/components/flow/coach/result-coach";
 import { SocialShare } from "@/components/flow/social-share";
 import { RATINGS } from "@/lib/score/rate";
 import { caption, encodeShare, type Shared } from "@/lib/share";
@@ -158,10 +160,11 @@ export function ResultsView() {
             {score - previous.score}).
           </p>
         )}
-
       </section>
 
-      <section className="on-accent min-w-0 self-start rounded-3xl bg-accent p-4 text-on-accent sm:p-6 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+      <ResultCoach round={roundOf(plan.id, saved.language, saved.profile, saved.results)} />
+
+      <section className="on-accent min-w-0 self-start rounded-3xl bg-accent p-4 text-on-accent sm:p-6 lg:col-start-2 lg:row-span-4 lg:row-start-1">
         <h2 className="font-display text-2xl font-black tracking-tight">Challenge a friend</h2>
         <p className="mt-1 text-sm text-on-accent-muted">Send the {plan.name.toLowerCase()} round with your score. Your photo and age stay out of the link.</p>
         <SocialShare shared={shared} url={shareUrl} makeFile={cardFile} onStatus={setStatus} onShare={share} />

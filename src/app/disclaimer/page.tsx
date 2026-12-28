@@ -29,13 +29,16 @@ const sections = [
       "The camera can miss a rep or count one too many, for example in poor light or when your whole body is not in the picture.",
       "Some charts come from published studies, and some are our own estimates. The scoring page shows which is which.",
       "Results that people type in are not checked.",
+      "The coach on the results page is an AI. It can be wrong, and it is not a doctor.",
     ],
   },
   {
     title: "Your data",
     points: [
       "The camera video is used on your device to count your reps. It is not recorded and not sent to us.",
-      "Your age, sex, results and photos are kept in this browser only. Clear your browser data to delete them.",
+      "Your age, sex, results and photos are kept in this browser. Clear your browser data to delete them.",
+      "If you tap “Hear from your coach” or “Ask a question” on the results page, your age, sex, results and spoken question go to our server and to Sarvam AI, which writes and speaks the answer. We do not keep them. If you do not tap, nothing is sent.",
+      "Photos and camera video never go to the coach.",
       "A link you share has only your score, rating, title and round. Your photo is on the score card only if you choose it.",
     ],
   },

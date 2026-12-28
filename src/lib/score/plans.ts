@@ -1,4 +1,4 @@
-import { levelsFor, type Metric, type Sex } from "./levels.ts";
+import { levelsFor, MAX_AGE, MIN_AGE, type Metric, type Sex } from "./levels.ts";
 import { rate, type Rated } from "./rate.ts";
 
 export type PlanId = "home" | "gym";
@@ -47,6 +47,11 @@ export type Result = {
 export type Snapshot = { src: string; pose: { x: number; y: number; visibility?: number }[] };
 
 export type Profile = { age: number; sex: Sex };
+
+export function isProfile(p: unknown): p is Profile {
+  const x = p as Profile;
+  return !!x && Number.isInteger(x.age) && x.age >= MIN_AGE && x.age <= MAX_AGE && (x.sex === "man" || x.sex === "woman");
+}
 
 export type ScoredPart = { step: StepId; result: Result; rated: Rated; source: string };
 

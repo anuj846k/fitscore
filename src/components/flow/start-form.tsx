@@ -140,7 +140,7 @@ export function StartForm({ initialPlan }: { initialPlan?: PlanId }) {
         <Link href="/disclaimer" className="underline underline-offset-4 hover:text-text">
           Read the full disclaimer
         </Link>
-        . Your answers and results stay on this device.
+        . Your answers and results stay on this device, unless you ask the coach about your result at the end.
       </p>
     </form>
   );

@@ -10,7 +10,8 @@ export type CoachChoice = CoachId | "off";
 
 const KEY = "fitscore:coach-voice";
 
-function readChoice(): CoachChoice {
+/** The coach that the person chose for the exercises. */
+export function readChoice(): CoachChoice {
   try {
     const saved = window.localStorage.getItem(KEY) ?? "";
     return saved === "off" || isCoachId(saved) ? saved : "calm";

@@ -1,5 +1,5 @@
-import { EXERCISES } from "@/lib/pose/exercises";
-import { formatSeconds } from "@/lib/pose/exercises/types";
+import { EXERCISES } from "../../lib/pose/exercises/index.ts";
+import { formatSeconds } from "../../lib/pose/exercises/types.ts";
 import type { Metric } from "@/lib/score/levels";
 import type { Result, StepId } from "@/lib/score/plans";
 

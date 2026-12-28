@@ -1,7 +1,7 @@
 import type { LanguageCode } from "../languages/languages.ts";
 import { callSarvam, type Answer } from "./call.ts";
 
-/** Speech to and from text with Sarvam. Only for the scripts that record voices. */
+/** Speech to and from text with Sarvam, for the server and for the scripts that record voices. */
 export const MODEL = "bulbul:v4-flash";
 export const VOICE = "sunny_en_social";
 
@@ -34,15 +34,18 @@ export function clonedSpeech(text: string, voiceId: string, language: LanguageCo
   return callSarvam("/voices/clone", form, (json) => json.audio_b64 ?? json.audio);
 }
 
-/**
- * What Sarvam Saaras hears in a recording of a line. It checks that a voice said the whole line.
- * Numbers come back the way the line has them: as digits, or as words.
- */
-export function listen(file: Blob, line: string, language: LanguageCode): Promise<Answer> {
+/** What Sarvam Saaras hears in a recording. "transcribe" writes numbers as digits, "verbatim" as words. */
+export function hear(file: Blob, name: string, language: LanguageCode, mode: "transcribe" | "verbatim" = "transcribe"): Promise<Answer> {
   const form = new FormData();
-  form.set("file", file, "clip.mp3");
+  form.set("file", file, name);
   form.set("model", "saaras:v4");
-  form.set("mode", /\d/.test(line) ? "transcribe" : "verbatim");
+  form.set("mode", mode);
   form.set("language_code", language);
   return callSarvam("/speech-to-text", form, (json) => json.transcript);
 }
+
+/**
+ * Checks that a voice said the whole line: this is what Saaras hears in the recording.
+ * Numbers come back the way the line has them: as digits, or as words.
+ */
+export const listen = (file: Blob, line: string, language: LanguageCode) => hear(file, "clip.mp3", language, /\d/.test(line) ? "transcribe" : "verbatim");

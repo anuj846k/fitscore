@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { isLanguageId, type LanguageId } from "./languages/languages.ts";
-import { MAX_AGE, METRICS, MIN_AGE } from "./score/levels.ts";
-import { PLANS, type PlanId, type Profile, type Result, type StepId } from "./score/plans.ts";
+import { METRICS } from "./score/levels.ts";
+import { isProfile, PLANS, type PlanId, type Profile, type Result, type StepId } from "./score/plans.ts";
 
-/** Everything is kept on this device only. Nothing is sent to a server. */
+/** Kept on this device only. The coach on the results page sends the numbers to our server, but only after a tap. */
 export type Saved = {
   profile: Profile | null;
   plan: PlanId | null;
@@ -20,11 +20,6 @@ const listeners = new Set<() => void>();
 let cache: { raw: string | null; value: Saved } = { raw: null, value: EMPTY };
 /** True when the browser cannot store data: the data then lives in memory for this visit only. */
 let memoryOnly = false;
-
-function isProfile(p: unknown): p is Profile {
-  const x = p as Profile;
-  return !!x && Number.isInteger(x.age) && x.age >= MIN_AGE && x.age <= MAX_AGE && (x.sex === "man" || x.sex === "woman");
-}
 
 /** Leaves out results of exercises that are no longer in FitScore, such as rowing: there is no chart to rate them on. */
 const knownResults = (results: Saved["results"]): Saved["results"] =>
