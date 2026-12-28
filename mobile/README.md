@@ -13,6 +13,9 @@ pnpm install
 pnpm start          # then scan the code with Expo Go, or press "w" for the browser
 ```
 
+Add packages only with `npx expo install <name>`, so that they fit this Expo version.
+`react-native-reanimated`, `react-native-worklets` and `react-native-gesture-handler` are in `package.json` only for this reason: Expo Router needs them, and pnpm would take versions that do not compile.
+
 The camera and the coach are two pages of the website, so the app needs a website that has them.
 Set `EXPO_PUBLIC_SITE_URL` (see [`.env.example`](.env.example)) to use another one than the public site.
 On a phone it must be an `https` address, because phones open the camera only on secure pages.
