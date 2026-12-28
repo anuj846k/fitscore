@@ -37,6 +37,7 @@ test("a new person answers the questions, does the first challenge and starts a 
 
   await expect(page.getByTestId("done-title")).toHaveText("9 push-ups!");
   await expect(page.getByText("2 more than the target.", { exact: true })).toBeVisible();
+  await expect(page.getByText("2 more days to a 3-day streak")).toBeVisible();
   await button(page, "Done").click();
   await expect(page.getByText("Done for today")).toBeVisible();
   await expect(page.getByLabel("1 day in a row").last()).toBeVisible();

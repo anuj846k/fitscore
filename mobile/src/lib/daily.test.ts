@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Profile } from "../../../src/lib/score/plans.ts";
-import { challengeFor, nextExercise, streak, weekOf, type DailyExercise, type DailyResult } from "./daily.ts";
+import { challengeFor, isMilestone, nextExercise, nextMilestone, streak, weekOf, type DailyExercise, type DailyResult } from "./daily.ts";
 
 const man: Profile = { age: 28, sex: "man" };
 const did = (date: string, exercise: DailyExercise = "squats", value = 20, target = 20): DailyResult => ({ date, exercise, value, target });
@@ -58,6 +58,20 @@ test("an older week keeps today where it is", () => {
   const week = weekOf("2026-12-31", [did("2026-12-22"), did("2026-12-28")], [3, 0], 1);
   assert.equal(week[0].date, "2026-12-21");
   assert.deepEqual(week.map((d) => d.state), ["open", "done", "rest", "missed", "missed", "missed", "rest"]);
+});
+
+test("a rest day keeps the streak only after a done day, and not in the future", () => {
+  // Thursday. Tuesday was done, Wednesday is a rest day, and Sunday is one that has not come yet.
+  const kept = (days: DailyResult[]) => weekOf("2026-12-31", days, [3, 0]).map((d) => d.kept);
+  assert.deepEqual(kept([did("2026-12-29"), did("2026-12-31")]), [false, true, true, true, false, false, false]);
+  assert.deepEqual(kept([did("2026-12-28")]), [true, false, false, false, false, false, false], "Tuesday was missed");
+  // The rest day is a Monday, and the streak comes from the week before.
+  assert.equal(weekOf("2026-12-29", [did("2026-12-27")], [1])[0].kept, true);
+});
+
+test("the next milestone is always further away", () => {
+  assert.deepEqual([0, 3, 6, 7, 364, 365].map(nextMilestone), [3, 7, 7, 14, 365, null]);
+  assert.ok(isMilestone(7) && !isMilestone(8));
 });
 
 test("a new person has no missed days", () => {

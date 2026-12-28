@@ -59,9 +59,17 @@ export function streak(done: DailyResult[], restDays: number[], today: string): 
   return count;
 }
 
+/** The lengths of a streak that people can be proud of. */
+const MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
+
+/** The next milestone after this many days, or null after the last one. */
+export const nextMilestone = (days: number) => MILESTONES.find((m) => m > days) ?? null;
+export const isMilestone = (days: number) => MILESTONES.includes(days);
+
 /** `missed` is a day after people started, with no challenge and no rest. `open` is any other day. */
 export type DayState = "done" | "rest" | "today" | "missed" | "open";
-export type Day = { date: string; state: DayState };
+/** `kept` is a day that keeps the streak: a done day, or a rest day after one. */
+export type Day = { date: string; state: DayState; kept: boolean };
 
 /** The seven days of a week, from Monday: this week, or one some weeks ago. */
 export function weekOf(today: string, done: DailyResult[], restDays: number[], weeksAgo = 0): Day[] {
@@ -78,6 +86,7 @@ export function weekOf(today: string, done: DailyResult[], restDays: number[], w
           : date < today && date > first
             ? "missed"
             : "open";
-    return { date, state };
+    const kept = state === "done" || (state === "rest" && date <= today && streak(done, restDays, date) > 0);
+    return { date, state, kept };
   });
 }

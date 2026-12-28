@@ -6,7 +6,7 @@ import { Confetti } from "~/components/confetti";
 import { Stage } from "~/components/figure/stage";
 import { Button, Txt } from "~/components/ui";
 import { WeekStrip } from "~/components/week-strip";
-import { streak } from "~/lib/daily";
+import { isMilestone, nextMilestone, streak } from "~/lib/daily";
 import { SITE } from "~/lib/site";
 import { useSaved } from "~/lib/store";
 import { colors, GUTTER } from "~/lib/theme";
@@ -22,6 +22,8 @@ export default function Done() {
   if (!last) return <Redirect href="/" />;
   const { exercise, value, target, date } = last;
   const days = streak(daily, restDays, date);
+  const goal = nextMilestone(days);
+  const left = goal ? goal - days : 0;
   const name = challengeName(exercise, value);
   const tell = () => void Share.share({ message: `I did a ${days}-day streak on FitScore. Today: ${name}. Your turn: ${SITE}` }).catch(() => {});
 
@@ -36,6 +38,12 @@ export default function Done() {
       <View style={styles.week}>
         <Txt kind="heading" color={ink} style={styles.center}>{days === 1 ? "Day 1 of your streak" : `${days} days in a row`}</Txt>
         <WeekStrip onYellow />
+        {goal && (
+          <Txt kind="strong" color={ink} style={styles.center}>
+            {isMilestone(days) ? "Milestone! " : ""}
+            {left} more {left === 1 ? "day" : "days"} to a {goal}-day streak
+          </Txt>
+        )}
       </View>
       <View style={styles.buttons}>
         <Button look="ink" label="Done" onPress={() => router.dismissTo("/")} />

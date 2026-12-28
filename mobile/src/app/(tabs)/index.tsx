@@ -64,7 +64,7 @@ export default function Today() {
         </>
       ) : (
         <View style={styles.challenge}>
-          <Stage key={next.exercise} move={moveOf(next.exercise, profile.sex)} words={next.exercise === "plank" ? "Pull me down. I dare you!" : "Pull me down!"} style={stage} />
+          <Stage key={next.exercise} move={moveOf(next.exercise, profile.sex)} words={greeting(days, daily.length)} style={stage} />
           <View style={styles.target}>
             <Txt kind="title" color={colors["on-accent"]} style={styles.big} testID="challenge">
               {challengeName(next.exercise, next.target)}
@@ -89,6 +89,12 @@ export default function Today() {
       <ScoreCard />
     </TabScreen>
   );
+}
+
+/** What the figure says first. New people learn that they can play with it. */
+function greeting(days: number, done: number): string {
+  if (done < 3) return "Pull me down!";
+  return days === 0 ? "I missed you!" : `Day ${days + 1}. Let’s go!`;
 }
 
 const styles = StyleSheet.create({
