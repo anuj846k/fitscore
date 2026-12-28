@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { preloadPoseModel } from "@/components/camera/load-pose-model";
 import { LanguageSelect } from "@/components/language-select";
-import { DOCTOR_RULE, STOP_RULE } from "@/components/safety";
+import { DOCTOR_RULE, STOP_RULE } from "@/lib/safety";
 import { Arrow, pillPrimary, PlanIcon } from "@/components/ui";
 import { MAX_AGE, MIN_AGE, type Sex } from "@/lib/score/levels";
 import { PLANS, type PlanId } from "@/lib/score/plans";

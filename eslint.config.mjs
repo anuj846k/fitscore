@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // MediaPipe wasm files copied by postinstall.
     "public/mediapipe/**",
+    // The phone app has its own lint rules.
+    "mobile/**",
   ]),
 ]);
 

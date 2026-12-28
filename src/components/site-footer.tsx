@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { STOP_RULE } from "@/components/safety";
+import { STOP_RULE } from "@/lib/safety";
 import { container } from "@/components/ui";
 
 const groups = [

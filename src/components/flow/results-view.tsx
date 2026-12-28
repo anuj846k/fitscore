@@ -8,7 +8,7 @@ import { describe, scoreRating, shortResult, STEP_NAMES } from "@/components/flo
 import { Toast } from "@/components/toast";
 import { Arrow, pillPrimary } from "@/components/ui";
 import { buildIcs, googleCalendarUrl, localToday, retestDay } from "@/lib/calendar";
-import { CARD_POSES } from "@/components/form-guide/scenes";
+import { CARD_POSES } from "@/components/form-guide/poses";
 import { roundOf } from "@/lib/coach/round";
 import type { Metric } from "@/lib/score/levels";
 import { fitScore, PLANS, strongest, type StepId } from "@/lib/score/plans";

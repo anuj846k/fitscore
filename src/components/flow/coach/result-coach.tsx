@@ -16,9 +16,9 @@ const NO_MIC = "The microphone is off. Allow it in your browser settings, then t
 const NO_NETWORK = "The coach did not answer. Check your connection and try again.";
 
 /** The coach talks about the finished round, and answers spoken questions about it. Sarvam is asked only after a tap. */
-export function ResultCoach({ round: result }: { round: Round }) {
+export function ResultCoach({ round: result, startWith }: { round: Round; startWith?: CoachId }) {
   // It starts with the coach from the exercises.
-  const [coach, setCoach] = useState<CoachId>(() => (readChoice() === "ustad" ? "ustad" : "calm"));
+  const [coach, setCoach] = useState<CoachId>(() => startWith ?? (readChoice() === "ustad" ? "ustad" : "calm"));
   const round = withCoach(result, coach);
   const [{ asked, turns }, setTalk] = useState(() => readTalk(round));
   const [waiting, setWaiting] = useState(false);

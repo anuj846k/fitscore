@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
-import { DOCTOR_RULE, STOP_RULE } from "@/components/safety";
+import { DOCTOR_RULE, STOP_RULE } from "@/lib/safety";
 import { container } from "@/components/ui";
 import { MIN_AGE } from "@/lib/score/levels";
 

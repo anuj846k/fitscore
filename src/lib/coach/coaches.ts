@@ -55,6 +55,10 @@ export type CoachId = keyof typeof COACHES;
 export const COACH_IDS = Object.keys(COACHES) as CoachId[];
 export const isCoachId = (id: string): id is CoachId => Object.hasOwn(COACHES, id);
 
+/** Who talks during the exercise, or silence. */
+export type CoachChoice = CoachId | "off";
+export const isCoachChoice = (id: string): id is CoachChoice => id === "off" || isCoachId(id);
+
 /** Resolve exercise-specific dialogue before loading the clip. Other lines share one file. */
 export function coachClipId(coach: CoachId, exercise: ExerciseId, line: LineId) {
   const specific = `${exercise}-${line}`;

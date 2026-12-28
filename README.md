@@ -203,6 +203,7 @@ Built with Next.js 16, React 19, Tailwind CSS 4 and MediaPipe Pose Landmarker, w
 | Steps, results and score card | `src/components/flow/` |
 | Hand-drawn exercise guides | `src/components/form-guide/` |
 | Scripts that translate and record the lines | `scripts/` |
+| The phone app (Expo), and the two pages that it shows | [`mobile/`](mobile/README.md), `src/app/app/`, `src/lib/app/` |
 
 ```bash
 pnpm test        # counting, tracking, scoring, languages and coach
