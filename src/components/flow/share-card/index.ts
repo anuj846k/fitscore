@@ -1,6 +1,7 @@
 import type { Pose } from "@/components/form-guide/draw";
 import type { Snapshot } from "@/lib/score/plans";
-import { brand, C, fitSize, H, loadFonts, loadImage, photoInto, poseInto, W, wrap, type Fonts } from "./paint";
+import { loadFonts, type Fonts } from "./fonts";
+import { brand, C, fitSize, H, loadImage, photoInto, poseInto, W, wrap } from "./paint";
 
 /**
  * The shareable card, in the spirit of a Strava photo share: the person's own photo from the
