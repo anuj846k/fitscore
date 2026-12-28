@@ -2,6 +2,7 @@
   "expo": {
     "name": "FitScore",
     "slug": "fitscore",
+    "owner": "reports",
     "scheme": "fitscore",
     "version": "1.0.0",
     "orientation": "default",
@@ -57,6 +58,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "730cdcb3-c0c6-4908-84db-d7a43af60e8e"
+      }
     }
   }
 }
