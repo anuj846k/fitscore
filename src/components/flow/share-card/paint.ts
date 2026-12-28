@@ -2,32 +2,14 @@ import { BONES } from "@/components/camera/draw-poses";
 import type { Pose } from "@/components/form-guide/draw";
 import { LM, type Point } from "@/lib/pose/geometry";
 import type { Snapshot } from "@/lib/score/plans";
+import type { Fonts } from "./fonts";
 
 export const W = 1080;
 export const H = 1350;
 // Contrast on black (#111): white 18:1, yellow 15:1, grey 7.5:1.
 export const C = { black: "#111111", white: "#F5F5F5", yellow: "#F6EA5C", grey: "#A3A3A3", floor: "#2A2A2A" };
 
-export type Fonts = { display: string; body: string; hand: string };
 export type Box = { x: number; y: number; w: number; h: number };
-
-function family(variable: string, fallback: string) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
-  return value || fallback;
-}
-
-/** The page fonts have generated names; canvas text uses only fonts that are already loaded. */
-export async function loadFonts(): Promise<Fonts> {
-  const fonts = {
-    display: family("--font-gabarito", "system-ui, sans-serif"),
-    body: family("--font-atkinson", "system-ui, sans-serif"),
-    hand: family("--font-caveat", "cursive"),
-  };
-  await Promise.all(
-    [`900 100px ${fonts.display}`, `700 40px ${fonts.body}`, `400 40px ${fonts.body}`, `600 60px ${fonts.hand}`].map((f) => document.fonts.load(f)),
-  );
-  return fonts;
-}
 
 export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
