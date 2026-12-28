@@ -32,6 +32,7 @@ export const useStageSize = () => ({ height: Math.min(236, Math.max(170, useWind
 /** The figure on squared paper. People can pull it down or tap it. */
 export function Stage({ move: id, words, bare = false, style }: Props) {
   const move = MOVES[id];
+  const narrow = useWindowDimensions().width < 360;
   const squares = useId();
   const [reps, setReps] = useState(0);
   const { depth, handlers } = usePuppet(move.beats, () => {
@@ -69,7 +70,7 @@ export function Stage({ move: id, words, bare = false, style }: Props) {
       </View>
       {/* A standing figure is in the middle, so its words stay on the left. */}
       {says && (
-        <Txt kind="hand" style={[styles.says, { maxWidth: height > 130 ? "36%" : "70%" }]}>
+        <Txt kind="hand" style={[styles.says, { maxWidth: height > 130 ? "36%" : "70%" }, narrow && styles.saysSmall]}>
           {says}
         </Txt>
       )}
@@ -82,4 +83,5 @@ const styles = StyleSheet.create({
   paper: { backgroundColor: colors.paper, borderRadius: 28 },
   drawing: { ...StyleSheet.absoluteFill, top: 26, bottom: 8 },
   says: { position: "absolute", top: 12, left: 20, transform: [{ rotate: "-2deg" }] },
+  saysSmall: { left: 14, fontSize: 22, lineHeight: 25 },
 });

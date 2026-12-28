@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BackHandler, ScrollView, StyleSheet, View } from "react-native";
+import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CoachChoice } from "@/lib/coach/coaches";
 import type { LanguageId } from "@/lib/languages/languages";
@@ -19,6 +19,7 @@ const START_AGE = 28;
 /** The first run: one question on each page. */
 export default function Welcome() {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const [page, setPage] = useState(0);
   const [sex, setSex] = useState<Sex | null>(null);
   const [age, setAge] = useState(START_AGE);
@@ -59,7 +60,7 @@ export default function Welcome() {
       text: "Tap the days you want off. A rest day never breaks your streak.",
       body: (
         <View style={styles.rest}>
-          <Stage move="sleep" words="Zzz…" style={styles.sleeper} />
+          <Stage move="sleep" words="Zzz…" style={{ height: Math.min(200, height * 0.24), minHeight: 120 }} />
           <RestDays value={restDays} onChange={setRestDays} />
         </View>
       ),
@@ -102,7 +103,7 @@ export default function Welcome() {
       {page > 0 && (
         <View style={styles.top}>
           <RoundButton name="back" label="Back" onPress={() => setPage(page - 1)} />
-          <View accessible accessibilityLabel={`Question ${page} of ${pages.length - 1}`} style={styles.track}>
+          <View accessible accessibilityRole="image" accessibilityLabel={`Question ${page} of ${pages.length - 1}`} style={styles.track}>
             <View style={[styles.done, { width: `${(page / (pages.length - 1)) * 100}%` }]} />
           </View>
         </View>
@@ -133,6 +134,5 @@ const styles = StyleSheet.create({
   body: { flex: 1, justifyContent: "center" },
   list: { gap: 10 },
   rest: { gap: 24 },
-  sleeper: { height: 200 },
   rule: { backgroundColor: colors.card, borderRadius: 20, padding: 16 },
 });

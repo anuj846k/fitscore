@@ -74,6 +74,8 @@ test("without permission for the camera, people can count by hand", async ({ bas
 const COUNTING = [
   { file: "home/2-squats-expect-16.mp4", exercise: /squats/, id: "squats", says: "गिनती चालू है। पोज़िशन सही रखिए।" },
   { file: "home/1-pushups-expect-4-short.mp4", exercise: /push-ups/, id: "pushups", says: null },
+  { file: "home/3-highknees-expect-23-short.mp4", exercise: /high knees/, id: "highknees", says: null },
+  { file: "home/4-plank-expect-about-10s-short.mp4", exercise: /plank/, id: "plank", says: null },
 ];
 
 for (const { file, exercise, id, says } of COUNTING) {
@@ -98,7 +100,8 @@ for (const { file, exercise, id, says } of COUNTING) {
       const camera = cameraPage(page);
       if (says) await expect(camera.getByText(says)).toBeVisible({ timeout: 60_000 });
       await expect(camera.getByText("Target done. Keep going!").first()).toBeVisible({ timeout: 100_000 });
-      const before = Number(await camera.getByTestId("count").first().innerText());
+      // "12", or "0:12" for the plank.
+      const before = Number((await camera.getByTestId("count").first().innerText()).replace("0:", ""));
       await camera.getByRole("button", { name: "Finish" }).click();
 
       await expect(page.getByTestId("done-title")).toBeVisible();
@@ -106,7 +109,7 @@ for (const { file, exercise, id, says } of COUNTING) {
       expect({ kind, target }).toEqual({ kind: id, target: 3 });
       expect(value).toBe(await sent);
       expect(value).toBeGreaterThanOrEqual(before);
-      await expect(page.getByTestId("done-title")).toContainText(String(value));
+      await expect(page.getByTestId("done-title")).toContainText(id === "plank" ? `${value}-second` : String(value));
     });
   });
 }

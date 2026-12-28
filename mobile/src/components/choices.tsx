@@ -11,7 +11,7 @@ export function Option({ label, text, chosen, onPress }: OptionProps) {
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: chosen }}
+      aria-checked={chosen}
       accessibilityLabel={text ? `${label}. ${text}` : label}
       onPress={onPress}
       style={({ pressed }) => [styles.option, chosen && styles.chosen, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}
@@ -46,7 +46,7 @@ export function LanguageChoices({ value, onChange }: { value: LanguageId; onChan
         <Pressable
           key={id}
           accessibilityRole="radio"
-          accessibilityState={{ checked: value === id }}
+          aria-checked={value === id}
           onPress={() => onChange(id)}
           style={[styles.chip, value === id && styles.chosen]}
         >
@@ -80,7 +80,7 @@ export function RestDays({ value, onChange }: { value: number[]; onChange: (days
           <Pressable
             key={day}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: rest, disabled: !rest && value.length >= MOST_REST }}
+            aria-checked={rest}
             accessibilityLabel={`${name}, rest`}
             disabled={!rest && value.length >= MOST_REST}
             onPress={() => onChange(rest ? value.filter((d) => d !== day) : [...value, day])}

@@ -26,7 +26,7 @@ export function Ready({ exercise, target, onCamera, onByHand }: Props) {
       <View style={styles.top}>
         <RoundButton name="close" label="Close" onPress={() => router.dismissTo("/")} />
         {target === null && (
-          <View accessible accessibilityLabel={`Exercise ${step + 1} of ${TEST_STEPS.length}`} style={styles.steps}>
+          <View accessible accessibilityRole="image" accessibilityLabel={`Exercise ${step + 1} of ${TEST_STEPS.length}`} style={styles.steps}>
             {TEST_STEPS.map((s, i) => (
               <View key={s} style={[styles.step, i <= step && { backgroundColor: colors.accent }]} />
             ))}
