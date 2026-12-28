@@ -23,6 +23,8 @@ export default defineConfig({
     {
       command: `pnpm dev --port ${SITE_PORT}`,
       cwd: "..",
+      // The tests must never send a real report.
+      env: { COACH_REPORT_WEBHOOK_URL: "" },
       url: `http://localhost:${SITE_PORT}/app/camera/squats`,
       timeout: 120_000,
       reuseExistingServer: !process.env.CI,

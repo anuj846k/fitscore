@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
   dot: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, alignItems: "center", justifyContent: "center" },
   z: { fontSize: 20, lineHeight: 22 },
   missed: { width: 6, height: 6, borderRadius: 3, opacity: 0.6 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 44, paddingHorizontal: 14, borderRadius: 22, backgroundColor: colors.raised },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 48, paddingHorizontal: 14, borderRadius: 24, backgroundColor: colors.raised },
   count: { fontVariant: ["tabular-nums"] },
 });

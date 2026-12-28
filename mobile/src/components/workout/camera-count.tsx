@@ -1,6 +1,5 @@
 import * as Haptics from "expo-haptics";
 import { useKeepAwake } from "expo-keep-awake";
-import * as ScreenOrientation from "expo-screen-orientation";
 import { useCallback, useEffect, useState } from "react";
 import { BackHandler, Linking, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,6 +9,7 @@ import { Button } from "~/components/ui";
 import { WebPage } from "~/components/web-page";
 import type { PageProblem } from "~/components/web-page-props";
 import type { DailyExercise } from "~/lib/daily";
+import { allowTurning, holdUpright } from "~/lib/orientation";
 import { useSaved } from "~/lib/store";
 import { colors } from "~/lib/theme";
 
@@ -29,8 +29,8 @@ export function CameraCount({ exercise, target, onFinish, onClose, onByHand }: P
 
   // For push-ups and planks, the body fits better when the phone lies on its side.
   useEffect(() => {
-    void ScreenOrientation.unlockAsync().catch(() => {});
-    return () => void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    allowTurning();
+    return holdUpright;
   }, []);
 
   useEffect(() => {

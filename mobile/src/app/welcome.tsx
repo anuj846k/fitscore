@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CoachChoice } from "@/lib/coach/coaches";
 import type { LanguageId } from "@/lib/languages/languages";
 import type { Sex } from "@/lib/score/levels";
-import { DOCTOR_RULE, STOP_RULE } from "@/lib/safety";
+import { DOCTOR_RULE, MEDICAL_NOTE, STOP_RULE } from "@/lib/safety";
 import { AgeRuler } from "~/components/age-ruler";
 import { CoachChoices, LanguageChoices, Option, RestDays } from "~/components/choices";
 import { Stage } from "~/components/figure/stage";
@@ -76,7 +76,7 @@ export default function Welcome() {
     },
     {
       title: "Safety first",
-      text: "FitScore is not medical advice.",
+      text: MEDICAL_NOTE,
       body: (
         <View style={styles.list}>
           {[DOCTOR_RULE, "Warm up, and clear some space around you.", STOP_RULE].map((rule) => (
@@ -84,7 +84,7 @@ export default function Welcome() {
               <Txt color={colors.text}>{rule}</Txt>
             </View>
           ))}
-          <Txt kind="small">We do not know who you are. Your answers and results stay on this phone and in the backup of your own Google account. Only the coach sends them to our server and to Sarvam AI, and only when you ask it something. We do not keep them.</Txt>
+          <Txt kind="small">We do not know who you are. Your answers and results stay on this phone and in the backup of your own Google account. Only the coach needs a part of them, and it asks you first.</Txt>
         </View>
       ),
       button: "I’m well enough. Start!",

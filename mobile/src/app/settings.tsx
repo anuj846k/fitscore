@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { MEDICAL_NOTE } from "@/lib/safety";
 import { AgeRuler } from "~/components/age-ruler";
 import { CoachChoices, LanguageChoices, Option, RestDays } from "~/components/choices";
 import { Button, RoundButton, Txt } from "~/components/ui";
@@ -11,7 +12,7 @@ import { colors, GUTTER } from "~/lib/theme";
 
 export default function Settings() {
   const insets = useSafeAreaInsets();
-  const { profile, restDays, coach, language } = useSaved();
+  const { profile, restDays, coach, language, coachAllowed } = useSaved();
   const [sure, setSure] = useState(false);
   if (!profile) return null;
 
@@ -27,6 +28,12 @@ export default function Settings() {
         <CoachChoices value={coach} onChange={(choice) => save({ coach: choice })} />
         {coach === "calm" && <LanguageChoices value={language} onChange={(choice) => save({ language: choice })} />}
       </Part>
+      {coachAllowed && (
+        <Part title="Coach and your data">
+          <Txt>You allowed the coach to use your age, sex, results and spoken questions. It sends them to our server and to Sarvam AI.</Txt>
+          <Button look="dark" label="Do not allow it anymore" onPress={() => save({ coachAllowed: false })} />
+        </Part>
+      )}
       <Part title="Your chart">
         <View accessibilityRole="radiogroup" style={styles.pair}>
           <View style={styles.half}><Option label="Man" chosen={profile.sex === "man"} onPress={() => save({ profile: { ...profile, sex: "man" } })} /></View>
@@ -35,6 +42,7 @@ export default function Settings() {
         <AgeRuler value={profile.age} onChange={(age) => save({ profile: { ...profile, age } })} />
       </Part>
       <Part title="About">
+        <Txt kind="small">{MEDICAL_NOTE}</Txt>
         <Button look="dark" label="Privacy" onPress={() => void Linking.openURL(`${SITE}/privacy`).catch(() => {})} />
         <Button look="dark" label="Safety" onPress={() => void Linking.openURL(`${SITE}/disclaimer`).catch(() => {})} />
         <Button look="dark" label="How scoring works" onPress={() => void Linking.openURL(`${SITE}/scoring`).catch(() => {})} />

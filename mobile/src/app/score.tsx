@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scoreRating } from "@/components/flow/steps";
+import { MEDICAL_NOTE } from "@/lib/safety";
 import { strongest } from "@/lib/score/plans";
 import { ExerciseRow } from "~/components/exercise-row";
 import { Button, RoundButton, Txt } from "~/components/ui";
@@ -72,7 +73,7 @@ export default function Score() {
             <ExerciseRow key={part.step} part={part} />
           ))}
         </View>
-        <Txt kind="small">FitScore is a fitness score to track your progress. It is not a medical check.</Txt>
+        <Txt kind="small">{MEDICAL_NOTE}</Txt>
       </ScrollView>
       <View style={[styles.buttons, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <Button label="Challenge a friend" onPress={() => router.push("/share")} />

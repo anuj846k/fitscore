@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { coachPath } from "@/lib/app/bridge";
 import { withCoach, roundOf } from "@/lib/coach/round";
 import { Stage } from "~/components/figure/stage";
+import { CoachConsent } from "~/components/coach-consent";
 import { openTest } from "~/components/score-card";
 import { TabScreen } from "~/components/tab-screen";
 import { Trouble } from "~/components/trouble";
@@ -16,7 +17,7 @@ import { useSaved } from "~/lib/store";
 /** The coach talks about the last test and answers spoken questions. It is a page of the website. */
 export default function Coach() {
   const { top } = useSafeAreaInsets();
-  const { profile, language, coach, tests, running } = useSaved();
+  const { profile, language, coach, tests, running, coachAllowed } = useSaved();
   const [problem, setProblem] = useState<PageProblem | null>(null);
   const last = tests.at(-1);
 
@@ -30,6 +31,7 @@ export default function Coach() {
       </TabScreen>
     );
   }
+  if (!coachAllowed) return <CoachConsent />;
   if (problem) {
     const text = problem === "offline" ? "The coach needs the internet. Check your connection, then try again." : "The problem is on our side, not yours. Please try again later.";
     return <Trouble title={problem === "offline" ? "No internet" : "The coach is not here right now"} text={text} button="Try again" onPress={() => setProblem(null)} />;

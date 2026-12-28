@@ -39,7 +39,8 @@ On a phone it must be an `https` address, because phones open the camera only on
   Without the camera or the internet, people count by tapping the screen.
 - **Challenge links:** `/s/<code>` opens in the app when it is installed, and on the website when it is not.
   For this, `../public/.well-known/assetlinks.json` names the app and its signing key.
-- **Coach:** `/app/coach` on the website. Only this page sends results to a server, and only after a tap.
+- **Coach:** `/app/coach` on the website. Only this page sends results to a server.
+  The app asks for a clear "I agree" first, and people can report each answer.
 
 ## Data
 

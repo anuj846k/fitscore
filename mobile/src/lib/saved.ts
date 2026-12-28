@@ -18,11 +18,13 @@ export type Saved = {
   /** The results of a test that is not finished yet. */
   running: TestValues;
   tests: Test[];
+  /** People agreed that the coach sends their results to our server and to Sarvam AI. */
+  coachAllowed: boolean;
   /** The share code of a friend's result, until it is beaten. */
   rival: string | null;
 };
 
-export const EMPTY: Saved = { profile: null, language: "en", coach: "calm", restDays: [3, 0], daily: [], running: {}, tests: [], rival: null };
+export const EMPTY: Saved = { profile: null, language: "en", coach: "calm", restDays: [3, 0], daily: [], running: {}, tests: [], coachAllowed: false, rival: null };
 
 /** The app does the home round: it needs only a phone. */
 export const TEST_PLAN = PLANS.home;
@@ -54,6 +56,8 @@ export function parseSaved(raw: string | null): Saved {
     daily: list<DailyResult>(data.daily, (d) => isDate(d.date) && isDaily(d.exercise) && isCount(d.value) && isCount(d.target)),
     running: values(data.running),
     tests: list<Test>(data.tests, (t) => isDate(t.date) && isCount(t.score) && t.score <= 100 && isFinished(values(t.values)) && (t.rival === undefined || isCount(t.rival))),
+    // Only a clear yes counts.
+    coachAllowed: data.coachAllowed === true,
     rival: typeof data.rival === "string" && decodeShare(data.rival) ? data.rival : null,
   };
 }

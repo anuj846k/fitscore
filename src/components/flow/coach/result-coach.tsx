@@ -9,6 +9,7 @@ import { COACH_IDS, COACHES, type CoachId } from "@/lib/coach/coaches";
 import type { CoachError, CoachReply } from "@/lib/coach/reply";
 import { withCoach, type Round } from "@/lib/coach/round";
 import { MAX_QUESTIONS, readTalk, saveTalk, type Turn } from "@/lib/coach/saved-talk";
+import { ReportAnswer } from "./report-answer";
 import { usePlayer } from "./use-player";
 import { useRecorder } from "./use-recorder";
 
@@ -102,6 +103,9 @@ export function ResultCoach({ round: result, startWith }: { round: Round; startW
                 {player.playing === i ? "Stop" : "Play again"}
               </button>
             )}
+            <div>
+              <ReportAnswer answer={{ text: turn.text, coach: turn.coach, language: turn.language }} />
+            </div>
           </li>
         ))}
       </ul>

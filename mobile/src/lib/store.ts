@@ -35,7 +35,7 @@ function subscribe(listener: () => void) {
 export const useSaved = () => useSyncExternalStore(subscribe, readSaved, readSaved);
 
 /** Saves what people chose, for example the language. */
-export const save = (part: Partial<Pick<Saved, "profile" | "language" | "coach" | "restDays" | "rival">>) => write({ ...readSaved(), ...part });
+export const save = (part: Partial<Pick<Saved, "profile" | "language" | "coach" | "restDays" | "coachAllowed" | "rival">>) => write({ ...readSaved(), ...part });
 
 export const saveDaily = (exercise: DailyExercise, value: number, target: number) =>
   write(withDaily(readSaved(), { date: localToday(), exercise, value, target }));

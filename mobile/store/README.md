@@ -36,7 +36,10 @@ Texts, pictures and answers for the Google Play Console.
 >
 > No camera? Count by tapping the screen, also without internet.
 >
-> The camera and the coach need the internet. FitScore is for people aged 18 and over. It is not medical advice. Ask a doctor first if you have a health problem, and stop if you feel pain, chest pressure or dizziness.
+> GOOD TO KNOW
+> The camera and the coach need the internet. Counting with the camera needs a phone with a camera, Android 7 or newer, and an up-to-date Android System WebView. The camera can miss a rep, for example in poor light. The coach is an AI and can be wrong.
+>
+> FitScore is for people aged 18 and over. FitScore is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Ask a doctor for medical advice, diagnosis or treatment, and before you start if you have a health problem. Stop if you feel pain, chest pressure or dizziness.
 
 ## Pictures
 
@@ -57,6 +60,8 @@ Google takes 2 to 8 phone screenshots, and the long side may be at most 2.3 time
 | App access | Everything opens without a login |
 | Target age | 18 and over |
 | Health apps | "Activity and fitness". It is not a medical app |
+| Content rating | Fill in the form. Google does not allow apps without a rating. Say yes when it asks about AI-generated content |
+| AI-generated content | The coach writes and speaks with AI. People can report each answer inside the app |
 | Category | Health and fitness |
 
 **Data safety**
@@ -64,7 +69,7 @@ Google takes 2 to 8 phone screenshots, and the long side may be at most 2.3 time
 | Question | Answer |
 |---|---|
 | Does the app collect data? | Yes, only for the coach: age and sex, exercise results, and the spoken question |
-| Is it needed? | No. People choose it with a tap |
+| Is it needed? | No. A screen explains it first, and people tap "I agree". They can take it back in the settings |
 | Why? | App functionality |
 | Encrypted on the way? | Yes, always `https` |
 | Can people delete it? | In the app: Settings, "Delete my data". We keep no copy |
@@ -80,6 +85,21 @@ The camera video is not in the list, because it never leaves the phone.
 3. **Website first:** deploy the pages `/app/camera`, `/app/coach`, `/privacy` and `/.well-known/assetlinks.json`. Without them, the camera, the coach and the challenge links do not work in the app.
 4. **App ID:** `com.getfitscore.app` cannot change after the first upload.
 5. **Build:** `npx eas-cli@latest build -p android -e production`
+
+6. **Reports:** set `COACH_REPORT_WEBHOOK_URL` in Vercel, so that reported answers reach you. Without it, reporting shows an error, and Google asks for a working report.
+7. **During the review:** the website and the Sarvam account must work, because Google tries the camera and the coach.
+
+## Dates to know
+
+These come from the [app-store-compliance](https://github.com/mjmirza/app-store-compliance) list of 26 December 2026.
+Check each one in the Play Console.
+
+| When | What |
+|---|---|
+| Now | Verify yourself as the developer, and register the app ID in the Play Console |
+| With a new account, or by 1 February 2027 | Declare if you are a trader. This is for the EU and the UK, but every account must answer |
+| 15 February 2027 | Apps with more than 10 MB of DEX code must be optimized with R8 |
+| April 2027 | Three foldable screenshots, and the app must fill foldables. The app already turns and fills large screens |
 
 ## After the first upload
 

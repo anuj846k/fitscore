@@ -54,6 +54,7 @@ export function Ready({ exercise, target, onCamera, onByHand }: Props) {
         <Txt kind="small">{STOP_RULE}</Txt>
       </ScrollView>
       <View style={styles.buttons}>
+        <Txt kind="small" style={styles.why}>The camera counts your reps. The video stays on this phone.</Txt>
         <Button label="Use the camera" onPress={onCamera} />
         <Button look="plain" label="Count without the camera" onPress={onByHand} style={styles.second} />
       </View>
@@ -74,5 +75,6 @@ const styles = StyleSheet.create({
   cues: { gap: 8, paddingHorizontal: 4 },
   cue: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   buttons: { gap: 4, paddingTop: 12 },
+  why: { textAlign: "center", marginBottom: 6 },
   second: { minHeight: 48 },
 });

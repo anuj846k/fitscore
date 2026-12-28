@@ -5,13 +5,13 @@ import { Gabarito_800ExtraBold } from "@expo-google-fonts/gabarito/800ExtraBold"
 import { Gabarito_900Black } from "@expo-google-fonts/gabarito/900Black";
 import { useFonts } from "expo-font";
 import { SplashScreen, Stack, type ErrorBoundaryProps } from "expo-router";
-import * as ScreenOrientation from "expo-screen-orientation";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Trouble } from "~/components/trouble";
 import { useSaved } from "~/lib/store";
 import { colors } from "~/lib/theme";
+import { holdUpright } from "~/lib/orientation";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -29,10 +29,8 @@ export default function RootLayout() {
     if (loaded || error) void SplashScreen.hideAsync();
   }, [loaded, error]);
 
-  // Only the camera turns with the phone. Browsers cannot lock the screen.
-  useEffect(() => {
-    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
-  }, []);
+  // Only the camera turns with the phone.
+  useEffect(holdUpright, []);
 
   if (!loaded && !error) return null;
   return (

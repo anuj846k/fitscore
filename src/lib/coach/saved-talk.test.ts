@@ -19,6 +19,15 @@ function browser(space = Infinity) {
 }
 afterEach(() => void Reflect.deleteProperty(globalThis, "window"));
 
+test("inside the phone app, the talk is only in the storage that ends with the page", () => {
+  const kept = browser();
+  const page = new Map<string, string>();
+  Object.assign(window, { ReactNativeWebView: {}, sessionStorage: { getItem: (key: string) => page.get(key) ?? null, setItem: (key: string, value: string) => page.set(key, value) } });
+  saveTalk(round, { asked: 1, turns: [turn] });
+  assert.deepEqual(readTalk(round), { asked: 1, turns: [turn] });
+  assert.equal(kept.size, 0);
+});
+
 test("the talk stays for the same result, in every language and with every coach", () => {
   browser();
   assert.deepEqual(readTalk(round), nothing);

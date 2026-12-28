@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PointsPage } from "@/components/points-page";
-import { DOCTOR_RULE, STOP_RULE } from "@/lib/safety";
+import { DOCTOR_RULE, MEDICAL_NOTE, STOP_RULE } from "@/lib/safety";
 import { MIN_AGE } from "@/lib/score/levels";
 
 export const metadata: Metadata = {
@@ -12,7 +12,7 @@ const sections = [
   {
     title: "Your health",
     points: [
-      "FitScore is not medical advice, and it does not replace a doctor.",
+      MEDICAL_NOTE,
       `FitScore is for people aged ${MIN_AGE} and over.`,
       DOCTOR_RULE,
       `${STOP_RULE} If it does not go away, or you find it hard to breathe, get medical help right away.`,

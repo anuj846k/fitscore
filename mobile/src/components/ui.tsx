@@ -109,6 +109,6 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 const styles = StyleSheet.create({
   button: { minHeight: 56, borderRadius: 28, paddingHorizontal: 24, paddingVertical: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 },
   buttonText: { fontFamily: fonts.bold, fontSize: 17, textAlign: "center" },
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
   card: { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1, borderRadius: 24, padding: GUTTER },
 });

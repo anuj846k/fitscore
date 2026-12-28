@@ -121,6 +121,7 @@ Open `.env` and fill in these values:
 |---|---|---|
 | `SARVAM_API_KEY` | For the coach on the results page | Without it, everything else works, and that coach says that it is busy. |
 | `NEXT_PUBLIC_SITE_URL` | When you deploy | The public address, for share links and social images. |
+| `COACH_REPORT_WEBHOOK_URL` | For the phone app | A private Discord webhook. It gets the coach answers that people report. Without it, reporting shows an error. |
 | `SARVAM_USTAD_VOICE_ID` | No | The cloned voice of Ustad Ji. Without it, he speaks with a Bulbul voice. |
 
 **3. Start it**

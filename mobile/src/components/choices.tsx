@@ -84,6 +84,7 @@ export function RestDays({ value, onChange }: { value: number[]; onChange: (days
             accessibilityLabel={`${name}, rest`}
             disabled={!rest && value.length >= MOST_REST}
             onPress={() => onChange(rest ? value.filter((d) => d !== day) : [...value, day])}
+            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
             style={[styles.dayButton, rest ? styles.restDay : null]}
           >
             <Txt kind="strong" color={rest ? colors.muted : colors["on-accent"]} style={rest ? styles.z : null}>
@@ -101,7 +102,7 @@ const styles = StyleSheet.create({
   option: { backgroundColor: colors.card, borderColor: colors.line, borderWidth: 1, borderRadius: 24, paddingVertical: 16, paddingHorizontal: 20, gap: 2, minHeight: 68, justifyContent: "center" },
   chosen: { backgroundColor: colors.accent, borderColor: colors.accent },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: "center", backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.raised },
+  chip: { minHeight: 48, borderRadius: 24, paddingHorizontal: 16, justifyContent: "center", backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.raised },
   days: { flexDirection: "row", justifyContent: "space-between", gap: 4 },
   dayButton: { flex: 1, maxWidth: 48, aspectRatio: 1, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.accent },
   restDay: { backgroundColor: "transparent", borderColor: colors.muted, borderStyle: "dashed" },

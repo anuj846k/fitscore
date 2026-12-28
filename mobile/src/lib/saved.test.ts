@@ -16,6 +16,12 @@ test("broken saved data never stops the app", () => {
   assert.deepEqual(odd, { ...EMPTY, restDays: [2], running: { plank: 60 } });
 });
 
+test("the coach may use the results only after a clear yes", () => {
+  assert.equal(EMPTY.coachAllowed, false);
+  for (const value of ["1", '"true"', "null"]) assert.equal(parseSaved(`{"coachAllowed":${value}}`).coachAllowed, false);
+  assert.equal(parseSaved('{"coachAllowed":true}').coachAllowed, true);
+});
+
 test("a test gives a FitScore after the fourth exercise, not before", () => {
   let saved = person;
   for (const [step, value] of [["pushups", 22], ["squats", 37], ["highknees", 205]] as const) {

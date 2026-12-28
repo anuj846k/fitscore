@@ -135,6 +135,7 @@ test("the FitScore test takes four exercises and ends with a score, progress and
   await expect(page.getByLabel(`${tests[0].score} out of 100`, { exact: false }).last()).toBeVisible();
 
   await page.getByRole("tab", { name: "Coach" }).click();
+  await button(page, "I agree").click();
   await expect(page.frameLocator("iframe").getByRole("button", { name: "Hear from your coach" })).toBeVisible({ timeout: 30_000 });
 });
 

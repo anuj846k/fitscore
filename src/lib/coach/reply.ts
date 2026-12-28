@@ -18,6 +18,7 @@ export const ERRORS = {
   notHeard: { status: 422, message: "I could not hear a question. Try again, a little louder." },
   tooMany: { status: 429, message: "That was a lot of questions. Try again in a few minutes." },
   busy: { status: 503, message: "The coach is busy. Try again in a moment." },
+  reportFailed: { status: 503, message: "The report was not sent. Please try again later." },
 } as const;
 export type ErrorCode = keyof typeof ERRORS;
 export type CoachError = { error: { code: ErrorCode; message: string } };
