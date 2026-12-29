@@ -1,12 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { clipFolder, coachClipId, isCoachId, type CoachId } from "@/lib/coach/coaches";
+import { clipFolder, coachClipId, isCoachChoice, type CoachChoice, type CoachId } from "@/lib/coach/coaches";
 import { COUNT_EVERY, countsFor, USTAD_COUNT_EVERY, linesFor, type LineId } from "@/lib/coach/lines";
 import type { LanguageId } from "@/lib/languages/languages";
 import type { ExerciseId } from "@/lib/pose/exercises";
-
-export type CoachChoice = CoachId | "off";
 
 const KEY = "fitscore:coach-voice";
 
@@ -14,9 +12,17 @@ const KEY = "fitscore:coach-voice";
 export function readChoice(): CoachChoice {
   try {
     const saved = window.localStorage.getItem(KEY) ?? "";
-    return saved === "off" || isCoachId(saved) ? saved : "calm";
+    return isCoachChoice(saved) ? saved : "calm";
   } catch {
     return "calm";
+  }
+}
+
+export function saveChoice(choice: CoachChoice) {
+  try {
+    window.localStorage.setItem(KEY, choice);
+  } catch {
+    // Storage is blocked: the choice lasts for this page only.
   }
 }
 
@@ -81,11 +87,7 @@ export function useCoachVoice(id: ExerciseId, language: LanguageId) {
 
   const choose = useCallback(
     (next: CoachChoice) => {
-      try {
-        window.localStorage.setItem(KEY, next);
-      } catch {
-        // Storage is blocked: the choice lasts for this page only.
-      }
+      saveChoice(next);
       apply(next);
     },
     [apply],

@@ -35,6 +35,8 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
 
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
+  /** The person or the phone does not allow the camera. */
+  const [blocked, setBlocked] = useState(false);
   const [facing, setFacing] = useState<Facing>("user");
   const [source, setSource] = useState<Source>("camera");
   const [ratio, setRatio] = useState(16 / 9);
@@ -74,6 +76,7 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
         setPhase("running");
       } catch (e) {
         setError(failure(e));
+        setBlocked(e instanceof DOMException && e.name === "NotAllowedError");
         setPhase("error");
       }
     },
@@ -158,6 +161,7 @@ export function useVideoSource(videoRef: RefObject<HTMLVideoElement | null>, onR
     modelRef,
     phase,
     error,
+    blocked,
     facing,
     source,
     ratio,

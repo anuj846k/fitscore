@@ -9,16 +9,24 @@ import { COACH_IDS, COACHES, type CoachId } from "@/lib/coach/coaches";
 import type { CoachError, CoachReply } from "@/lib/coach/reply";
 import { withCoach, type Round } from "@/lib/coach/round";
 import { MAX_QUESTIONS, readTalk, saveTalk, type Turn } from "@/lib/coach/saved-talk";
+import { ReportAnswer } from "./report-answer";
 import { usePlayer } from "./use-player";
 import { useRecorder } from "./use-recorder";
 
 const NO_MIC = "The microphone is off. Allow it in your browser settings, then try again.";
 const NO_NETWORK = "The coach did not answer. Check your connection and try again.";
 
+type Props = {
+  round: Round;
+  startWith?: CoachId;
+  /** In the phone app, people can report each answer. */
+  canReport?: boolean;
+};
+
 /** The coach talks about the finished round, and answers spoken questions about it. Sarvam is asked only after a tap. */
-export function ResultCoach({ round: result }: { round: Round }) {
+export function ResultCoach({ round: result, startWith, canReport = false }: Props) {
   // It starts with the coach from the exercises.
-  const [coach, setCoach] = useState<CoachId>(() => (readChoice() === "ustad" ? "ustad" : "calm"));
+  const [coach, setCoach] = useState<CoachId>(() => startWith ?? (readChoice() === "ustad" ? "ustad" : "calm"));
   const round = withCoach(result, coach);
   const [{ asked, turns }, setTalk] = useState(() => readTalk(round));
   const [waiting, setWaiting] = useState(false);
@@ -101,6 +109,11 @@ export function ResultCoach({ round: result }: { round: Round }) {
                 <SpeakerIcon on={player.playing === i} />
                 {player.playing === i ? "Stop" : "Play again"}
               </button>
+            )}
+            {canReport && (
+              <div>
+                <ReportAnswer answer={{ text: turn.text, coach: turn.coach, language: turn.language }} />
+              </div>
             )}
           </li>
         ))}

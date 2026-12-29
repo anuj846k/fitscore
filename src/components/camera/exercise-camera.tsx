@@ -1,24 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { CameraButtons, CameraControls } from "@/components/camera/camera-controls";
-import { messages, toggle } from "@/components/camera/camera-copy";
-import { drawPoses } from "@/components/camera/draw-poses";
-import { grabPhoto } from "@/components/camera/grab-photo";
+import { toggle } from "@/components/camera/camera-copy";
 import { CoachPicker } from "@/components/camera/coach-picker";
-import { useCoachVoice } from "@/components/camera/use-coach-voice";
-import { useVideoSource } from "@/components/camera/use-video-source";
+import { useExerciseSession } from "@/components/camera/use-exercise-session";
 import { FormGuide } from "@/components/form-guide/form-guide";
 import { pillPrimary } from "@/components/ui";
-import { showCorrection, startCoach, stepCoach } from "@/lib/coach/coach";
-import { EXERCISES, type ExerciseId } from "@/lib/pose/exercises";
-import { useLanguage } from "@/lib/languages/use-language";
+import type { ExerciseId } from "@/lib/pose/exercises";
 import type { PushupStyle } from "@/lib/pose/exercises/pushups";
-import { formatSeconds } from "@/lib/pose/exercises/types";
-import type { Point } from "@/lib/pose/geometry";
 import type { Snapshot } from "@/lib/score/plans";
-import { chooseAt, reframeSession, startSession, stepSession } from "@/lib/pose/session";
 
 type Props = {
   id: ExerciseId;
@@ -38,139 +30,18 @@ const fullPicture =
 
 /** Live or recorded camera that counts one exercise for one chosen person. */
 export function ExerciseCamera({ id, onScore, actions, onSnapshot }: Props) {
-  const info = EXERCISES[id];
-  const { counter } = info;
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  // Every exercise page starts with nobody chosen, so the right person is picked for each one.
-  const sessionRef = useRef(startSession(counter));
-  const posesRef = useRef<Point[][]>([]);
-  const coachRef = useRef(startCoach);
+  const { info, videoRef, canvasRef, video, voice, shown, detail, message, textLanguage, t, onTap, zoomTo, restart } = useExerciseSession(id, { onScore, onSnapshot });
+  const { phase } = video;
   const asideRef = useRef<HTMLElement>(null);
-  const { language, shown: textLanguage, t } = useLanguage();
-  const voice = useCoachVoice(id, language);
-
-  const [score, setScore] = useState(0);
-  const [detail, setDetail] = useState<string | null>(counter.detail(counter.start, 0));
-  const [coachText, setCoachText] = useState("");
-  const [done, setDone] = useState(false);
   const [style, setStyle] = useState<PushupStyle>("toes");
   // On a phone held on its side, the camera fills the screen until people tap "Done".
   const [full, setFull] = useState(true);
-
-  const restart = useCallback(() => {
-    sessionRef.current = startSession(counter);
-    coachRef.current = startCoach;
-    setScore(0);
-    setDone(false);
-    setCoachText("");
-    setDetail(counter.detail(counter.start, 0));
-  }, [counter]);
-
-  const video = useVideoSource(videoRef, restart);
-
-  const onScoreRef = useRef(onScore);
-  const onSnapshotRef = useRef(onSnapshot);
-  useEffect(() => {
-    onScoreRef.current = onScore;
-    onSnapshotRef.current = onSnapshot;
-  }, [onScore, onSnapshot]);
-  useEffect(() => {
-    onScoreRef.current?.(score);
-  }, [score]);
-  const { phase, modelRef, measure } = video;
-  const { say, tick: playTick, isSpeaking, counts } = voice;
-
-  // The frame loop: find people, follow the chosen one, count, draw.
-  useEffect(() => {
-    if (phase !== "running") return;
-    let raf = 0;
-    let lastTime = -1;
-    let lastHeld = -1;
-
-    const tick = () => {
-      const el = videoRef.current;
-      const canvas = canvasRef.current;
-      const model = modelRef.current;
-      if (el && canvas && model && el.readyState >= 2 && el.currentTime !== lastTime) {
-        lastTime = el.currentTime;
-        const nowMs = el.currentTime * 1000;
-        // The first frame, or the phone was turned.
-        if (canvas.width !== el.videoWidth || canvas.height !== el.videoHeight) {
-          canvas.width = el.videoWidth;
-          canvas.height = el.videoHeight;
-          measure();
-          sessionRef.current = reframeSession(sessionRef.current, counter, nowMs);
-        }
-        // The model needs a clock that only goes forward; the counters use the video's own time.
-        const detected = model.detectForVideo(el, performance.now());
-        const poses = detected.landmarks as Point[][];
-        posesRef.current = poses;
-        const frame = stepSession(sessionRef.current, poses, counter, nowMs, el.videoWidth / el.videoHeight);
-        sessionRef.current = frame.session;
-        drawPoses(canvas.getContext("2d")!, poses, frame.chosen);
-
-        const total = counter.score(frame.session.exercise, nowMs);
-        setScore(total);
-        setDetail(counter.detail(frame.session.exercise, nowMs));
-        if (frame.event.type === "done") setDone(true);
-        if (frame.event.type === "rep") playTick();
-        const { every, last } = counts();
-        const coach = stepCoach(
-          coachRef.current,
-          { event: frame.event, status: frame.status === "turn" ? info.turn : messages[frame.status], score: total, unit: info.unit, speaking: isSpeaking(), countEvery: every, lastCount: last },
-          performance.now(),
-        );
-        coachRef.current = coach.state;
-        setCoachText(coach.state.text);
-        if (coach.say) say(coach.say);
-        // A photo for the share card: at each counted rep, or every 10 seconds of a hold.
-        const held = info.unit === "seconds" ? total : 0;
-        const holdMoment = info.unit === "seconds" && frame.status === "counting" && held % 10 === 5 && held !== lastHeld;
-        if (frame.chosen !== null && (frame.event.type === "rep" || holdMoment)) {
-          lastHeld = held;
-          onSnapshotRef.current?.(grabPhoto(el, poses[frame.chosen]));
-        }
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [phase, counter, modelRef, measure, info, say, playTick, isSpeaking, counts]);
-
-  function onTap(e: PointerEvent<HTMLCanvasElement>) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const tap = { x: video.mirrored ? 1 - x : x, y: (e.clientY - rect.top) / rect.height };
-    const nowMs = (videoRef.current?.currentTime ?? 0) * 1000;
-    const chosen = chooseAt(sessionRef.current, posesRef.current, tap, counter, nowMs);
-    if (chosen) sessionRef.current = chosen;
-    else {
-      coachRef.current = showCorrection(coachRef.current, "Nobody there. Tap on a person.", performance.now());
-      setCoachText(coachRef.current.text);
-    }
-  }
-
-  async function zoomTo(step: number) {
-    await video.zoomTo(step);
-    sessionRef.current = reframeSession(sessionRef.current, counter, (videoRef.current?.currentTime ?? 0) * 1000);
-  }
 
   /** Back to the page, at the score and the button that saves it. */
   function leaveFull() {
     flushSync(() => setFull(false));
     asideRef.current?.scrollIntoView();
   }
-
-  const shown = info.unit === "seconds" ? formatSeconds(score * 1000) : String(score);
-  const message =
-    phase !== "running"
-      ? "The camera is off."
-      : done
-        ? `Time is up. Final count: ${score}.`
-        : video.ended
-          ? `The video ended. Final ${info.unit === "seconds" ? "time" : "count"}: ${shown}.`
-          : coachText;
 
   // The sound has to start inside the tap, or phones block it.
   function startCamera() {

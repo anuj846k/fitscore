@@ -1,6 +1,5 @@
 import { toggle } from "@/components/camera/camera-copy";
-import type { CoachChoice } from "@/components/camera/use-coach-voice";
-import { COACH_IDS, COACHES } from "@/lib/coach/coaches";
+import { COACH_IDS, COACHES, type CoachChoice } from "@/lib/coach/coaches";
 import { LANGUAGE_IDS } from "@/lib/languages/languages";
 
 const OPTIONS: { id: CoachChoice; label: string }[] = [...COACH_IDS.map((id) => ({ id, label: COACHES[id].name })), { id: "off", label: "Off" }];
