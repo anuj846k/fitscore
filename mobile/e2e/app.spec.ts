@@ -24,6 +24,7 @@ test("a new person answers the questions, does the first challenge and starts a 
   await button(page, "Continue").click();
 
   await page.getByRole("checkbox", { name: "Sunday, rest" }).click();
+  await expect(page.getByText("You rest on Wednesday.")).toBeVisible();
   await button(page, "Continue").click();
   await page.getByRole("radio", { name: "हिन्दी" }).click();
   await button(page, "Continue").click();

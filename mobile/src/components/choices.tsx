@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from "react-native";
 import { COACH_IDS, COACHES, type CoachChoice } from "@/lib/coach/coaches";
 import { LANGUAGE_IDS, LANGUAGES, type LanguageId } from "@/lib/languages/languages";
-import { colors, fonts } from "~/lib/theme";
+import { colors } from "~/lib/theme";
 import { Txt } from "./ui";
 
 type OptionProps = { label: string; text?: string; chosen: boolean; onPress: () => void };
@@ -71,28 +71,36 @@ const DAYS = [
 /** Most rest days in a week. With more, there is no habit. */
 const MOST_REST = 4;
 
+function restWords(days: number[]): string {
+  const names = DAYS.filter(({ day }) => days.includes(day)).map(({ name }) => name);
+  if (names.length === 0) return "You have no rest days.";
+  const last = names.pop();
+  return `You rest on ${names.length > 0 ? `${names.join(", ")} and ${last}` : last}.`;
+}
+
 export function RestDays({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
   return (
-    <View style={styles.days}>
-      {DAYS.map(({ day, letter, name }) => {
-        const rest = value.includes(day);
-        return (
-          <Pressable
-            key={day}
-            accessibilityRole="checkbox"
-            aria-checked={rest}
-            accessibilityLabel={`${name}, rest`}
-            disabled={!rest && value.length >= MOST_REST}
-            onPress={() => onChange(rest ? value.filter((d) => d !== day) : [...value, day])}
-            hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
-            style={[styles.dayButton, rest ? styles.restDay : null]}
-          >
-            <Txt kind="strong" color={rest ? colors.muted : colors["on-accent"]} style={rest ? styles.z : null}>
-              {rest ? "z" : letter}
-            </Txt>
-          </Pressable>
-        );
-      })}
+    <View style={styles.rest}>
+      <View style={styles.days}>
+        {DAYS.map(({ day, letter, name }) => {
+          const rest = value.includes(day);
+          return (
+            <Pressable
+              key={day}
+              accessibilityRole="checkbox"
+              aria-checked={rest}
+              accessibilityLabel={`${name}, rest`}
+              disabled={!rest && value.length >= MOST_REST}
+              onPress={() => onChange(rest ? value.filter((d) => d !== day) : [...value, day])}
+              hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+              style={[styles.dayButton, rest && styles.chosen]}
+            >
+              <Txt kind="strong" color={rest ? colors["on-accent"] : colors.text}>{letter}</Txt>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Txt style={styles.restWords}>{restWords(value)}</Txt>
     </View>
   );
 }
@@ -103,8 +111,8 @@ const styles = StyleSheet.create({
   chosen: { backgroundColor: colors.accent, borderColor: colors.accent },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { minHeight: 48, borderRadius: 24, paddingHorizontal: 16, justifyContent: "center", backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.raised },
+  rest: { gap: 14 },
+  restWords: { textAlign: "center" },
   days: { flexDirection: "row", justifyContent: "space-between", gap: 4 },
-  dayButton: { flex: 1, maxWidth: 48, aspectRatio: 1, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.accent },
-  restDay: { backgroundColor: "transparent", borderColor: colors.muted, borderStyle: "dashed" },
-  z: { fontFamily: fonts.hand, fontSize: 24, lineHeight: 26 },
+  dayButton: { flex: 1, maxWidth: 48, aspectRatio: 1, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: colors.raised, borderWidth: 2, borderColor: colors.raised },
 });

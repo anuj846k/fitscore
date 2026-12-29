@@ -11,7 +11,9 @@ test("a change in the settings changes the target, the rest days and the coach o
   await expect(page.getByLabel("Friday, open")).toBeVisible();
 
   await button(page, "Settings").click();
+  await expect(page.getByText("You rest on Wednesday and Sunday.")).toBeVisible();
   await page.getByRole("checkbox", { name: "Friday, rest" }).click();
+  await expect(page.getByText("You rest on Wednesday, Friday and Sunday.")).toBeVisible();
   await page.getByRole("radio", { name: "தமிழ்" }).click();
   await page.getByRole("radio", { name: "Woman" }).click();
   for (let i = 0; i < 2; i++) await button(page, "One year older").click();
