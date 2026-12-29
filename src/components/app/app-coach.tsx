@@ -28,7 +28,7 @@ function Coach({ round }: { round: Round }) {
   }, [round]);
   return (
     <main className="p-3">
-      <ResultCoach round={{ ...withCoach(round, "calm"), language }} startWith={round.coach} />
+      <ResultCoach round={{ ...withCoach(round, "calm"), language }} startWith={round.coach} canReport />
       <section className="px-5 py-6">
         <h2 className="text-lg font-extrabold">You can ask, for example</h2>
         <ul className="mt-2 space-y-2 text-muted">

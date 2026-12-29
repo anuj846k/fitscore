@@ -40,7 +40,7 @@ const sections = [
       <>
         Sarvam AI works on this data for us under its own <Out href="https://www.sarvam.ai/privacy-policy">privacy policy</Out>.
       </>,
-      "When you report an answer of the coach: the text of that answer and your reason go to a private channel that only we can read. We use Discord for this. An answer can have your results in it.",
+      "When you report an answer of the coach in the app: the text of that answer and your reason go to a private channel that only we can read. We use Discord for this. An answer can have your results in it.",
       "To stop misuse of the coach, our server keeps your internet address in its memory for about 10 minutes.",
       <>
         Our website runs on Vercel. Like every web host, Vercel sees technical data such as your internet address when a page opens. See the{" "}
@@ -69,7 +69,7 @@ const sections = [
         FitScore is made by one person. For questions about your data, write to <Out href="https://x.com/anujships">@anujships on X</Out>.
       </>,
       "If something here changes, we change this page and the date below.",
-      "Last changed: 28 December 2026.",
+      "Last changed: 29 December 2026.",
     ],
   },
 ];

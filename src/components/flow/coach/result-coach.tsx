@@ -16,8 +16,15 @@ import { useRecorder } from "./use-recorder";
 const NO_MIC = "The microphone is off. Allow it in your browser settings, then try again.";
 const NO_NETWORK = "The coach did not answer. Check your connection and try again.";
 
+type Props = {
+  round: Round;
+  startWith?: CoachId;
+  /** In the phone app, people can report each answer. */
+  canReport?: boolean;
+};
+
 /** The coach talks about the finished round, and answers spoken questions about it. Sarvam is asked only after a tap. */
-export function ResultCoach({ round: result, startWith }: { round: Round; startWith?: CoachId }) {
+export function ResultCoach({ round: result, startWith, canReport = false }: Props) {
   // It starts with the coach from the exercises.
   const [coach, setCoach] = useState<CoachId>(() => startWith ?? (readChoice() === "ustad" ? "ustad" : "calm"));
   const round = withCoach(result, coach);
@@ -103,9 +110,11 @@ export function ResultCoach({ round: result, startWith }: { round: Round; startW
                 {player.playing === i ? "Stop" : "Play again"}
               </button>
             )}
-            <div>
-              <ReportAnswer answer={{ text: turn.text, coach: turn.coach, language: turn.language }} />
-            </div>
+            {canReport && (
+              <div>
+                <ReportAnswer answer={{ text: turn.text, coach: turn.coach, language: turn.language }} />
+              </div>
+            )}
           </li>
         ))}
       </ul>
